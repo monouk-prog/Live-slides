@@ -160,7 +160,7 @@ dialog#pin-modal input:focus{border-color:var(--blue)}
 <div class="code-wrap">
   <div class="code-bar">
     <span id="code-label" class="code-label">Code / Notes</span>
-    <button id="btn-copy" type="button" class="copy-btn">Copy</button>
+    <button id="btn-copy" type="button" class="copy-btn" aria-live="polite">Copy</button>
   </div>
   <pre><code id="c"></code></pre>
 </div>
@@ -1302,6 +1302,7 @@ function show() {
       [...$("tabs").children].forEach(c => c.setAttribute("aria-selected", c === b));
       $("c").textContent = s.tabs[k];
       $("code-label").textContent = k;
+      if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
       $("btn-copy").textContent = "Copy";
     };
     b.addEventListener("click", pick);
@@ -1676,9 +1677,11 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && mode === "slides") pollStatus();
 });
 
-// Copy code block handler
+// Copy code block handler (debounced timer so rapid clicks don't cut off "Copied")
+let copyTimer = null;
 $("btn-copy").addEventListener("click", async () => {
   const txt = $("c").textContent;
+  if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
   try {
     await navigator.clipboard.writeText(txt);
     $("btn-copy").textContent = "Copied";
@@ -1690,7 +1693,7 @@ $("btn-copy").addEventListener("click", async () => {
     try { document.execCommand("copy"); $("btn-copy").textContent = "Copied"; } catch { $("btn-copy").textContent = "Failed"; }
     ta.remove();
   }
-  setTimeout(() => { $("btn-copy").textContent = "Copy"; }, 1600);
+  copyTimer = setTimeout(() => { $("btn-copy").textContent = "Copy"; copyTimer = null; }, 1600);
 });
 
 // Theme toggle (persisted in localStorage)
@@ -1703,7 +1706,9 @@ function applyTheme(t) {
   }
   const active = document.documentElement.getAttribute("data-theme") ||
     (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  $("btn-theme").textContent = active === "dark" ? "Light" : "Dark";
+  const nextLabel = active === "dark" ? "Light" : "Dark";
+  $("btn-theme").textContent = nextLabel;
+  $("btn-theme").setAttribute("aria-label", "Switch to " + nextLabel.toLowerCase() + " theme");
 }
 $("btn-theme").addEventListener("click", () => {
   const current = document.documentElement.getAttribute("data-theme") ||
