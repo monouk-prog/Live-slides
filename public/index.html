@@ -361,7 +361,7 @@ cd ~/catkin_ws
 catkin_make
 source ~/catkin_ws/devel/setup.bash
 rospack list | grep my_package`,
-    "Ex 1.4 simple.py": r`#!/usr/bin/env python
+    "Ex 1.4 simple.py": r`#!/usr/bin/env python3
 # File: ~/catkin_ws/src/my_package/src/simple.py
 import rospy
 
@@ -387,7 +387,7 @@ rosnode info /ObiWan`
   t: "Unit 1: Guided Examples 1.6 – 1.9",
   a: "Keep a ROS node alive with a Rate loop, query and change parameters on the Parameter Server, start roscore locally, and inspect ROS environment variables.",
   tabs: {
-    "Ex 1.6 simple_loop.py": r`#!/usr/bin/env python
+    "Ex 1.6 simple_loop.py": r`#!/usr/bin/env python3
 # Keep the node alive at 2 Hz so you can inspect it with rosnode info
 import rospy
 
@@ -488,7 +488,7 @@ rospy.spin()   # Keeps node alive waiting for incoming messages`,
   t: "Unit 2: Guided Examples 2.1, 2.2 [Part 1] & 2.2 [Part 2]",
   a: "Build a /counter publisher, subscribe to it with a callback, and compile your own custom Age.msg definition. (Preserves the book's duplicate 2.2 numbering as Part 1 and Part 2.)",
   tabs: {
-    "Ex 2.1 Publisher": r`#!/usr/bin/env python
+    "Ex 2.1 Publisher": r`#!/usr/bin/env python3
 # simple_topic_publisher.py
 import rospy
 from std_msgs.msg import Int32
@@ -503,7 +503,7 @@ while not rospy.is_shutdown():
     pub.publish(count)
     count.data += 1
     rate.sleep()`,
-    "Ex 2.2 [Pt 1] Sub": r`#!/usr/bin/env python
+    "Ex 2.2 [Pt 1] Sub": r`#!/usr/bin/env python3
 # simple_topic_subscriber.py
 import rospy
 from std_msgs.msg import Int32
@@ -687,7 +687,7 @@ theta: 0.0
 name: 'turtle2'"`,
     "Ex 3.3 rossrv show": r`# Inspect the exact request and response fields of a service type
 rossrv show turtlesim/Spawn`,
-    "Ex 3.4 Client Code": r`#!/usr/bin/env python
+    "Ex 3.4 Client Code": r`#!/usr/bin/env python3
 # simple_service_client.py (adapted to turtlesim/Spawn)
 import rospy
 from turtlesim.srv import Spawn, SpawnRequest
@@ -718,7 +718,7 @@ print(pkg_path)`
   t: "Unit 3: Guided Examples 3.6 – 3.8 (Service Servers & Custom .srv)",
   a: "Write a basic std_srvs/Empty Service Server, define and compile a custom .srv file, and handle custom request/response fields in Python.",
   tabs: {
-    "Ex 3.6 Basic Server": r`#!/usr/bin/env python
+    "Ex 3.6 Basic Server": r`#!/usr/bin/env python3
 # simple_service_server.py
 import rospy
 from std_srvs.srv import Empty, EmptyResponse
@@ -739,7 +739,7 @@ bool success
 # Build & verify:
 # cd ~/catkin_ws && catkin_make && source devel/setup.bash
 # rossrv show my_custom_srv_msg_pkg/MyCustomServiceMessage`,
-    "Ex 3.8 Custom Server": r`#!/usr/bin/env python
+    "Ex 3.8 Custom Server": r`#!/usr/bin/env python3
 # custom_service_server.py
 import rospy
 from my_custom_srv_msg_pkg.srv import (
@@ -918,7 +918,7 @@ rosservice call /enable_motors "enable: true"
    rostopic echo /<action_server>/status
    rostopic echo /<action_server>/result
 2. Send a goal and observe the live state transitions.`,
-    "Ex 4.4 Action Client": r`#!/usr/bin/env python
+    "Ex 4.4 Action Client": r`#!/usr/bin/env python3
 # hector_action_client.py (adapted from ardrone_action_client.py)
 import rospy, actionlib
 from hector_uav_msgs.msg import PoseAction, PoseGoal
@@ -980,7 +980,7 @@ rosrun actionlib axclient.py /<your_action_server_name>
   t: "Unit 4: Practice Exercises 4.11 – 4.13 (Action Servers)",
   a: "Build and test a simulator-free Fibonacci Action Server, compile a custom .action file, and implement your own Drone Square-Flight Action Server on hector_quadrotor.",
   tabs: {
-    "Ex 4.11 [Pt 1] Fibonacci": r`#!/usr/bin/env python
+    "Ex 4.11 [Pt 1] Fibonacci": r`#!/usr/bin/env python3
 # fibonacci_action_server.py (pure actionlib — no drone simulator required)
 import rospy, actionlib
 from actionlib_tutorials.msg import FibonacciAction, FibonacciFeedback, FibonacciResult
@@ -1104,7 +1104,7 @@ rosrun rviz rviz`
   t: "Unit 5: Guided Examples 5.1 – 5.2 & RViz Hints",
   a: "Run the 5-level Python logger demo into local rqt_console and configure local RViz for TurtleBot3.",
   tabs: {
-    "Ex 5.1 logger_example.py": r`#!/usr/bin/env python
+    "Ex 5.1 logger_example.py": r`#!/usr/bin/env python3
 # logger_example.py
 import rospy
 
@@ -1182,8 +1182,7 @@ sudo rosdep init && rosdep update
 echo "source /opt/ros/noetic/setup.bash" >> ~/.bashrc
 source ~/.bashrc
 
-# Note: apt-key is deprecated on newer Ubuntu releases; on Noetic (Python 3),
-# scripts using "#!/usr/bin/env python" may require python-is-python3 or python3.`,
+# Note: apt-key is deprecated on newer Ubuntu releases; all example scripts in this deck use Python 3 (#!/usr/bin/env python3).`,
     "Install Simulators": r`# 1. TurtleBot3 Gazebo Simulations (replaces Kobuki & BB-8):
 sudo apt install ros-noetic-turtlebot3 ros-noetic-turtlebot3-simulations
 echo "export TURTLEBOT3_MODEL=burger" >> ~/.bashrc
@@ -1256,7 +1255,7 @@ roslaunch turtlebot3_teleop turtlebot3_teleop_key.launch`
   "1:Ex 1.4 simple.py": [
     {
       label: "File: ~/catkin_ws/src/my_package/src/simple.py",
-      code: r`#!/usr/bin/env python
+      code: r`#!/usr/bin/env python3
 import rospy
 
 rospy.init_node("ObiWan")
@@ -1403,7 +1402,7 @@ rosbag play test.bag`
   "21:Ex 5.1 logger_example.py": [
     {
       label: "File: logger_example.py",
-      code: r`#!/usr/bin/env python
+      code: r`#!/usr/bin/env python3
 import rospy
 
 rospy.init_node("log_demo", log_level=rospy.DEBUG)
