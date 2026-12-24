@@ -1,0 +1,1582 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>ROS Basics — Complete Local Open-Source Slides</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light;--bg:#eef0ff;--card:#fff;--ink:#171a3d;--muted:#4e5484;--blue:#4556ff;--dot:#e8890c;--code:#171a3d;--codeink:#e9ebff;--border:#d6dbff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1128;--card:#1b1e3f;--ink:#eceeff;--muted:#a9b0e0;--blue:#8d98ff;--code:#080a1a;--border:#2d3263}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1128;--card:#1b1e3f;--ink:#eceeff;--muted:#a9b0e0;--blue:#8d98ff;--code:#080a1a;--border:#2d3263}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:16px 16px 32px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.nav-mid{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+select{font:inherit;font-size:14px;border:2px solid var(--blue);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 8px;max-width:290px;cursor:pointer}
+.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--blue);background:var(--card);border:1px solid var(--border);padding:3px 10px;border-radius:999px;margin:6px 0 2px}
+h1{margin:6px 0 8px;color:var(--blue);font-size:1.65rem;line-height:1.25}
+p{margin:0 0 14px}
+button{font:inherit;font-size:15px;border:2px solid var(--blue);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 12px;margin:3px;cursor:pointer;transition:background .15s,color .15s}
+button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+button:disabled{opacity:.4;cursor:not-allowed}
+#tabs{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0 6px}
+pre{background:var(--code);color:var(--codeink);padding:14px 16px;border-radius:10px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:6px 0 14px;white-space:pre-wrap;word-break:break-word}
+.flow,.diagram{background:var(--card);padding:14px;border-radius:12px;margin:10px 0 14px;border:1px solid var(--border)}
+.diagram svg{width:100%;height:auto;display:block}
+.diagram-cap{font-size:13px;color:var(--muted);margin-top:6px;text-align:center}
+.ends{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.track{position:relative;height:26px;border-bottom:3px dashed var(--blue);margin:0 8px 8px}
+.dot{position:absolute;top:14px;left:0;width:20px;height:20px;border-radius:50%;background:var(--dot);transition:left .7s}
+.flow-msg{margin-top:6px;font-size:15px}
+#q{margin-top:12px;padding:12px 14px;background:var(--card);border-radius:12px;border:1px solid var(--border)}
+#q:empty{display:none}
+#q p{margin:0 0 8px;font-weight:600}
+#q strong{display:inline-block;margin-left:8px;color:var(--blue)}
+
+.live-shell{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;background:var(--card);border:1px solid var(--border);border-radius:12px}
+.mode-toggle{display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:2px;gap:2px}
+.mode-toggle button{margin:0;border:none;border-radius:999px;padding:5px 14px;font-size:14px;font-weight:600;background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.mode-toggle button[aria-pressed=true]{background:var(--blue);color:#fff}
+:root[data-theme=dark] .mode-toggle button[aria-pressed=true]{color:var(--bg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .mode-toggle button[aria-pressed=true]{color:var(--bg)}}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;flex-shrink:0}
+.live-dot.active{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.2);animation:livePulse 2s ease-in-out infinite}
+.live-dot.waiting{background:var(--dot)}
+.live-dot.error{background:#d94646}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.55}}
+.live-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.live-status{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
+.live-role{font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--bg);color:var(--blue)}
+.live-btn{font-size:13px;padding:4px 10px;margin:0;border-width:1.5px}
+.live-banner{display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin-bottom:10px;border-radius:10px;font-size:14px;background:var(--card);border:1.5px solid var(--dot);color:var(--ink)}
+.live-banner.show{display:flex}
+.live-banner button{margin:0;padding:2px 10px;font-size:13px}
+select:disabled{opacity:.5;cursor:not-allowed}
+dialog#pin-modal{border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--ink);padding:20px 22px;max-width:340px;width:calc(100% - 32px);box-shadow:0 16px 40px rgba(0,0,0,.22)}
+dialog#pin-modal::backdrop{background:rgba(15,17,40,.55)}
+dialog#pin-modal h2{margin:0 0 6px;font-size:1.2rem;color:var(--blue)}
+dialog#pin-modal p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+dialog#pin-modal input{width:100%;font:inherit;font-size:16px;padding:8px 12px;border:2px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);outline:none}
+dialog#pin-modal input:focus{border-color:var(--blue)}
+.pin-err{color:#d94646;font-size:13px;min-height:18px;margin:8px 0 4px}
+.pin-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+.pin-actions button{margin:0;font-size:14px}
+.pin-actions button.primary{background:var(--blue);color:#fff}
+:root[data-theme=dark] .pin-actions button.primary{color:var(--bg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pin-actions button.primary{color:var(--bg)}}
+.hidden{display:none!important}
+
+</style></head><body><main>
+<div class="live-shell" role="region" aria-label="Slide viewing mode">
+  <div class="mode-toggle" role="group" aria-label="Viewing mode">
+    <button id="mode-slides" type="button" aria-pressed="true">Slides</button>
+    <button id="mode-live" type="button" aria-pressed="false">
+      <span id="toggle-live-dot" class="live-dot hidden" aria-hidden="true"></span>Live
+    </button>
+  </div>
+  <div id="live-controls" class="live-info hidden">
+    <span class="live-status">
+      <span id="live-status-dot" class="live-dot waiting" aria-hidden="true"></span>
+      <span id="live-status-text">Connecting…</span>
+    </span>
+    <span id="live-role-badge" class="live-role">Following lecturer</span>
+    <button id="btn-lecturer" type="button" class="live-btn">Lecturer</button>
+    <button id="btn-signout" type="button" class="live-btn hidden">Sign out</button>
+  </div>
+  <div id="slides-live-hint" class="live-info hidden">
+    <span class="live-status">
+      <span class="live-dot active" aria-hidden="true"></span>
+      <span id="slides-live-hint-text">Live session active</span>
+    </span>
+  </div>
+</div>
+<div id="live-banner" class="live-banner" role="status" aria-live="polite">
+  <span id="live-banner-text"></span>
+  <button id="live-banner-close" type="button">Dismiss</button>
+</div>
+<nav>
+  <button id="prev">Back</button>
+  <div class="nav-mid">
+    <span id="n"></span>
+    <select id="jump" aria-label="Jump to slide"></select>
+  </div>
+  <button id="next">Next</button>
+</nav>
+<div id="badge" class="badge"></div>
+<h1 id="h"></h1>
+<p id="a"></p>
+<div id="d"></div>
+<div id="f"></div>
+<div id="tabs"></div>
+<pre id="c"></pre>
+<div id="q"></div>
+</main>
+<dialog id="pin-modal" aria-labelledby="pin-title">
+  <form id="pin-form" method="dialog">
+    <h2 id="pin-title">Lecturer Login</h2>
+    <p>Enter the lecturer PIN to direct slides for everyone in the live session.</p>
+    <label for="pin-input" class="hidden">Lecturer PIN</label>
+    <input id="pin-input" type="password" placeholder="Enter PIN" autocomplete="off" required>
+    <div id="pin-error" class="pin-err" role="alert"></div>
+    <div class="pin-actions">
+      <button id="pin-cancel" type="button">Cancel</button>
+      <button id="pin-submit" type="submit" class="primary">Start Presenting</button>
+    </div>
+  </form>
+</dialog>
+<script>
+const r = String.raw;
+
+const DIAGRAMS = {
+  rosCore: `<svg viewBox="0 0 760 190" role="img" aria-label="Figure 1.2 ROS Core Architecture">
+    <rect x="275" y="14" width="210" height="48" rx="10" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+    <text x="380" y="35" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">ROS Master (roscore)</text>
+    <text x="380" y="53" text-anchor="middle" fill="var(--muted)" font-size="12">Name Registry &amp; /rosout</text>
+    <rect x="545" y="14" width="190" height="48" rx="10" fill="none" stroke="var(--dot)" stroke-width="2.5"/>
+    <text x="640" y="35" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">Parameter Server</text>
+    <text x="640" y="53" text-anchor="middle" fill="var(--muted)" font-size="12">Shared Key-Value Config</text>
+    <line x1="485" y1="38" x2="545" y2="38" stroke="var(--dot)" stroke-width="2" stroke-dasharray="5 4"/>
+    <rect x="14" y="120" width="212" height="52" rx="10" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+    <text x="120" y="143" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="13.5">Node A (Publisher / Client)</text>
+    <text x="120" y="161" text-anchor="middle" fill="var(--muted)" font-size="12">Registers topic/service</text>
+    <rect x="534" y="120" width="212" height="52" rx="10" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+    <text x="640" y="143" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="13.5">Node B (Subscriber / Server)</text>
+    <text x="640" y="161" text-anchor="middle" fill="var(--muted)" font-size="12">Queries Master Registry</text>
+    <line x1="150" y1="120" x2="335" y2="62" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>
+    <line x1="610" y1="120" x2="425" y2="62" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>
+    <line x1="226" y1="146" x2="534" y2="146" stroke="var(--dot)" stroke-width="3"/>
+    <text x="380" y="138" text-anchor="middle" fill="var(--dot)" font-weight="700" font-size="12">Direct Peer-to-Peer (TCPROS / UDPROS)</text>
+  </svg><div class="diagram-cap">Figure 1.2 (PDF p. 35) — ROS Core Architecture</div>`,
+
+  squarePath: `<svg viewBox="0 0 760 175" role="img" aria-label="Figures 3.1 and 3.2 Square Trajectory">
+    <rect x="75" y="24" width="120" height="120" rx="8" fill="none" stroke="var(--blue)" stroke-width="3" stroke-dasharray="6 4"/>
+    <circle cx="75" cy="144" r="9" fill="var(--dot)"/>
+    <text x="135" y="162" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="13">Small Square (side &gt;= 1m, x2)</text>
+    <text x="135" y="90" text-anchor="middle" fill="var(--muted)" font-size="12">90° turns</text>
+    <rect x="400" y="14" width="145" height="140" rx="8" fill="none" stroke="var(--dot)" stroke-width="3" stroke-dasharray="6 4"/>
+    <circle cx="400" cy="154" r="9" fill="var(--blue)"/>
+    <text x="472" y="170" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="13">Big Square (side &gt;= 2m, x1)</text>
+    <text x="472" y="88" text-anchor="middle" fill="var(--muted)" font-size="12">Dynamic side param</text>
+    <text x="645" y="65" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="13">Open-Loop Scaling</text>
+    <text x="645" y="88" text-anchor="middle" fill="var(--muted)" font-size="12">t_move = side / linear.x</text>
+    <text x="645" y="108" text-anchor="middle" fill="var(--muted)" font-size="12">t_turn = (pi/2) / angular.z</text>
+  </svg><div class="diagram-cap">Figures 3.1 &amp; 3.2 (PDF pp. 78–79) — Wheeled Robot Square Trajectory (Adapted to TurtleBot3)</div>`,
+
+  actionInterface: `<svg viewBox="0 0 760 190" role="img" aria-label="Figure 4.2 Action 5-Topic Interface">
+    <rect x="25" y="34" width="185" height="122" rx="12" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+    <text x="117" y="88" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="15">Action Client</text>
+    <text x="117" y="109" text-anchor="middle" fill="var(--muted)" font-size="12">SimpleActionClient</text>
+    <rect x="550" y="34" width="185" height="122" rx="12" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+    <text x="642" y="88" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="15">Action Server</text>
+    <text x="642" y="109" text-anchor="middle" fill="var(--muted)" font-size="12">SimpleActionServer</text>
+    <line x1="210" y1="48" x2="550" y2="48" stroke="var(--blue)" stroke-width="2.5"/>
+    <text x="380" y="42" text-anchor="middle" fill="var(--blue)" font-weight="700" font-size="12">/goal  --&gt;</text>
+    <line x1="210" y1="74" x2="550" y2="74" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="380" y="68" text-anchor="middle" fill="var(--blue)" font-weight="700" font-size="12">/cancel  --&gt;</text>
+    <line x1="210" y1="102" x2="550" y2="102" stroke="var(--dot)" stroke-width="2"/>
+    <text x="380" y="96" text-anchor="middle" fill="var(--dot)" font-weight="700" font-size="12">&lt;--  /status</text>
+    <line x1="210" y1="128" x2="550" y2="128" stroke="var(--dot)" stroke-width="2.5"/>
+    <text x="380" y="122" text-anchor="middle" fill="var(--dot)" font-weight="700" font-size="12">&lt;--  /feedback (continuous)</text>
+    <line x1="210" y1="152" x2="550" y2="152" stroke="var(--dot)" stroke-width="2.5"/>
+    <text x="380" y="146" text-anchor="middle" fill="var(--dot)" font-weight="700" font-size="12">&lt;--  /result (once on completion)</text>
+  </svg><div class="diagram-cap">Figure 4.2 (PDF p. 92) — Action Interface 5-Topic Communication</div>`,
+
+  logLevels: `<svg viewBox="0 0 760 115" role="img" aria-label="Figure 5.1 ROS LOG Levels">
+    <rect x="15" y="22" width="130" height="58" rx="8" fill="none" stroke="var(--muted)" stroke-width="2"/>
+    <text x="80" y="47" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">1. DEBUG</text>
+    <text x="80" y="67" text-anchor="middle" fill="var(--muted)" font-size="12">logdebug()</text>
+    <rect x="165" y="22" width="130" height="58" rx="8" fill="none" stroke="var(--blue)" stroke-width="2"/>
+    <text x="230" y="47" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">2. INFO</text>
+    <text x="230" y="67" text-anchor="middle" fill="var(--muted)" font-size="12">loginfo()</text>
+    <rect x="315" y="22" width="130" height="58" rx="8" fill="none" stroke="var(--dot)" stroke-width="2.5"/>
+    <text x="380" y="47" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">3. WARN</text>
+    <text x="380" y="67" text-anchor="middle" fill="var(--muted)" font-size="12">logwarn()</text>
+    <rect x="465" y="22" width="130" height="58" rx="8" fill="none" stroke="#d94646" stroke-width="2.5"/>
+    <text x="530" y="47" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">4. ERROR</text>
+    <text x="530" y="67" text-anchor="middle" fill="var(--muted)" font-size="12">logerr()</text>
+    <rect x="615" y="22" width="130" height="58" rx="8" fill="none" stroke="#a61c1c" stroke-width="3"/>
+    <text x="680" y="47" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">5. FATAL</text>
+    <text x="680" y="67" text-anchor="middle" fill="var(--muted)" font-size="12">logfatal()</text>
+    <text x="380" y="102" text-anchor="middle" fill="var(--muted)" font-size="12">Increasing Severity  ---&gt;  Filter live in rqt_console</text>
+  </svg><div class="diagram-cap">Figure 5.1 (PDF p. 133) — ROS LOG Levels &amp; Python rospy.log* API</div>`
+};
+
+const S = [
+// ==================== UNIT 1: ROS BASICS ====================
+{
+  u: "Unit 1 · Conceptual Lecture & Diagram",
+  t: "Unit 1: ROS Basics — Architecture, Packages & Nodes",
+  a: "ROS coordinates small independent programs (nodes) through a central directory (roscore). Workspaces hold packages, launch files start nodes together, and the Parameter Server stores shared configuration. All steps below run in local Ubuntu terminals—no cloud WebShell required.",
+  diag: "rosCore",
+  tabs: {
+    "Architecture": r`Core ROS Building Blocks:
+- ROS Master (roscore): Name registry so nodes can discover each other, then exchange data peer-to-peer.
+- Nodes: Single-purpose executables (Python or C++) inside packages.
+- Topics / Services / Actions: Communication patterns between nodes.
+- Parameter Server: Shared key-value store managed by roscore.`,
+    "Packages & Build": r`Standard Catkin Workspace Layout:
+~/catkin_ws/
+  src/
+    my_package/
+      launch/          # XML .launch files
+      src/             # Python scripts (.py)
+      CMakeLists.txt   # Build & message generation rules
+      package.xml      # Package metadata & dependencies
+  build/               # Generated by catkin_make
+  devel/               # Contains devel/setup.bash`,
+    "Launch Files": r`<!-- XML structure for roslaunch -->
+<launch>
+  <node pkg="package_name"
+        type="script_name.py"
+        name="runtime_node_name"
+        output="screen" />
+</launch>
+
+# Note: roslaunch starts roscore automatically if it is not already running.`,
+    "roscore & Env": r`# Local ROS Master lifecycle:
+roscore               # Start manually in Terminal 1 when using rosrun
+
+# Inspect ROS environment variables (standard local command):
+env | grep ROS
+# Key variables: ROS_MASTER_URI, ROS_PACKAGE_PATH, ROS_DISTRO`
+  },
+  q: ["Which command starts the ROS Master automatically if it is not already running?", ["roslaunch", "rosrun"], 0]
+},
+
+{
+  u: "Unit 1 · Guided Examples (Part 1 of 2)",
+  t: "Unit 1: Guided Examples 1.1 – 1.5",
+  a: "Hands-on walkthroughs for launching a local robot simulator, inspecting launch files, creating your first catkin package, running a Python node, and inspecting active nodes. Examples 1.3–1.5 require no simulator at all.",
+  tabs: {
+    "Ex 1.1 Teleop": r`# Adapted from Construct's cloud TurtleBot to local TurtleBot3 (or turtlesim)
+
+# Terminal 1: Launch local TurtleBot3 Gazebo world
+export TURTLEBOT3_MODEL=burger
+roslaunch turtlebot3_gazebo turtlebot3_empty_world.launch
+
+# Terminal 2: Launch keyboard teleoperation
+export TURTLEBOT3_MODEL=burger
+roslaunch turtlebot3_teleop turtlebot3_teleop_key.launch`,
+    "Ex 1.2 Inspect Launch": r`# Navigate to a package's launch directory and inspect its XML
+roscd turtlebot3_teleop/launch
+cat turtlebot3_teleop_key.launch`,
+    "Ex 1.3 my_package": r`# Create your first ROS package (no simulator needed)
+cd ~/catkin_ws/src
+catkin_create_pkg my_package rospy
+cd ~/catkin_ws
+catkin_make
+source ~/catkin_ws/devel/setup.bash
+rospack list | grep my_package`,
+    "Ex 1.4 simple.py": r`#!/usr/bin/env python
+# File: ~/catkin_ws/src/my_package/src/simple.py
+import rospy
+
+rospy.init_node("ObiWan")
+print("Help me Obi-Wan Kenobi, you're my only hope")
+
+# File: ~/catkin_ws/src/my_package/launch/my_package_launch_file.launch
+# <launch>
+#   <node pkg="my_package" type="simple.py" name="ObiWan" output="screen" />
+# </launch>
+
+# Make executable and run:
+# chmod +x ~/catkin_ws/src/my_package/src/simple.py
+# roslaunch my_package my_package_launch_file.launch`,
+    "Ex 1.5 rosnode": r`# Inspect active nodes while your launch file or simulator is running
+rosnode list
+rosnode info /ObiWan`
+  }
+},
+
+{
+  u: "Unit 1 · Guided Examples (Part 2 of 2)",
+  t: "Unit 1: Guided Examples 1.6 – 1.9",
+  a: "Keep a ROS node alive with a Rate loop, query and change parameters on the Parameter Server, start roscore locally, and inspect ROS environment variables.",
+  tabs: {
+    "Ex 1.6 simple_loop.py": r`#!/usr/bin/env python
+# Keep the node alive at 2 Hz so you can inspect it with rosnode info
+import rospy
+
+rospy.init_node("ObiWan")
+rate = rospy.Rate(2)            # 2 Hz
+while not rospy.is_shutdown():
+    print("Help me Obi-Wan Kenobi, you're my only hope")
+    rate.sleep()`,
+    "Ex 1.7 rosparam": r`# Adapted to local turtlesim (or active TurtleBot3 Gazebo world)
+# Terminal 1: roscore
+# Terminal 2: rosrun turtlesim turtlesim_node
+
+rosparam list
+rosparam get /turtlesim/background_r
+rosparam set /turtlesim/background_r 150`,
+    "Ex 1.8 roscore": r`# Local ROS does not auto-start roscore: launch it manually in Terminal 1
+roscore
+
+# Verify from Terminal 2:
+rosnode list       # Should show /rosout`,
+    "Ex 1.9 Env Vars": r`# Check active ROS paths and Master URI
+env | grep ROS
+
+# Expected keys:
+# ROS_MASTER_URI=http://localhost:11311
+# ROS_PACKAGE_PATH=/home/<user>/catkin_ws/src:/opt/ros/<distro>/share`
+  }
+},
+
+{
+  u: "Unit 1 · Hints, Warnings & Troubleshooting",
+  t: "Unit 1: Local ROS Hints & Troubleshooting",
+  a: "Essential local ROS gotchas cleaned of all cloud-platform references. Review these before moving to Unit 2.",
+  tabs: {
+    "chmod +x": r`WARNING — Make Python Scripts Executable:
+Always run chmod +x <script.py> right after creating a Python node.
+Without execute permissions, rosrun and roslaunch fail to locate or run the node.`,
+    "Launch Template": r`TIP — Copy Working Launch Files:
+When creating a new .launch file, copy an existing working .launch file
+and update only pkg, type, and name instead of typing XML tags from scratch.`,
+    "type=.py Match": r`WARNING — Exact Filename Match:
+In a .launch file, the type="..." attribute must match the exact script filename
+including its .py extension (e.g., type="simple.py").`,
+    "rospack profile": r`TIP — Refresh Package Index:
+If ROS cannot find a newly created package, run:
+  rospack profile
+  source ~/catkin_ws/devel/setup.bash`,
+    "Cannot Locate Node": r`TROUBLESHOOTING — "ERROR: cannot launch node of type...":
+Verify three things in order:
+1. You ran "source ~/catkin_ws/devel/setup.bash" in that terminal.
+2. The script has executable permission (chmod +x).
+3. pkg and type in the .launch file match your package and script filename exactly.`
+  },
+  q: ["roslaunch reports 'cannot launch node of type simple.py'. What should you check first?", ["chmod +x, sourced setup.bash, and exact filename", "Restarting Ubuntu"], 0]
+},
+
+// ==================== UNIT 2: ROS TOPICS ====================
+{
+  u: "Unit 2 · Conceptual Lecture",
+  t: "Unit 2: ROS Topics — Publishers, Subscribers & Custom .msg",
+  a: "A topic is an asynchronous, many-to-many broadcast channel. Publishers send strongly typed messages (.msg) and any number of subscribers receive them via callbacks without sending a reply.",
+  flow: ["Publisher", "Subscriber", [
+    "Publisher broadcasts a geometry_msgs/Twist on /cmd_vel",
+    "All subscribed nodes receive the message via callback(). No reply is sent."
+  ]],
+  tabs: {
+    "Topic Model": r`Key Properties of ROS Topics:
+- Asynchronous & decoupled: Publishers and subscribers do not know about each other.
+- Strongly typed: Every topic carries one fixed .msg type (e.g., std_msgs/Int32, geometry_msgs/Twist).
+- Local Prerequisite: Start TurtleBot3 in Gazebo before running Unit 2 exercises:
+  export TURTLEBOT3_MODEL=burger
+  roslaunch turtlebot3_gazebo turtlebot3_world.launch`,
+    "rostopic CLI": r`rostopic list                  # List active topics
+rostopic info /cmd_vel         # Show message type, publishers, subscribers
+rostopic echo /odom            # Print live messages to terminal
+rostopic hz /scan              # Measure publishing frequency
+rosmsg show geometry_msgs/Twist`,
+    "Pub / Sub API": r`# Publisher:
+pub = rospy.Publisher("/counter", Int32, queue_size=1)
+pub.publish(count)
+
+# Subscriber:
+def callback(msg):
+    print(msg.data)
+sub = rospy.Subscriber("/counter", Int32, callback)
+rospy.spin()   # Keeps node alive waiting for incoming messages`,
+    "Custom .msg Build": r`4-Step Custom Message Checklist:
+1. Create msg/<MyMsg>.msg inside your package.
+2. Add message_generation / message_runtime in package.xml.
+3. Uncomment add_message_files() and generate_messages() in CMakeLists.txt.
+4. Run catkin_make and source ~/catkin_ws/devel/setup.bash in every terminal.`
+  },
+  q: ["If three nodes subscribe to /scan, which nodes receive each LaserScan message?", ["All three nodes", "Only the first node"], 0]
+},
+
+{
+  u: "Unit 2 · Guided Examples",
+  t: "Unit 2: Guided Examples 2.1, 2.2 [Part 1] & 2.2 [Part 2]",
+  a: "Build a /counter publisher, subscribe to it with a callback, and compile your own custom Age.msg definition. (Preserves the book's duplicate 2.2 numbering as Part 1 and Part 2.)",
+  tabs: {
+    "Ex 2.1 Publisher": r`#!/usr/bin/env python
+# simple_topic_publisher.py
+import rospy
+from std_msgs.msg import Int32
+
+rospy.init_node("topic_publisher")
+pub = rospy.Publisher("/counter", Int32, queue_size=1)
+rate = rospy.Rate(2)
+count = Int32()
+count.data = 0
+
+while not rospy.is_shutdown():
+    pub.publish(count)
+    count.data += 1
+    rate.sleep()`,
+    "Ex 2.2 [Pt 1] Sub": r`#!/usr/bin/env python
+# simple_topic_subscriber.py
+import rospy
+from std_msgs.msg import Int32
+
+def callback(msg):
+    print(msg.data)
+
+rospy.init_node("topic_subscriber")
+sub = rospy.Subscriber("/counter", Int32, callback)
+rospy.spin()`,
+    "Ex 2.2 [Pt 2] Age.msg": r`# File: msg/Age.msg
+float32 years
+float32 months
+float32 days
+
+# Build & verify:
+# cd ~/catkin_ws && catkin_make
+# source ~/catkin_ws/devel/setup.bash
+# rosmsg show <your_pkg>/Age`,
+    "CMakeLists.txt": r`find_package(catkin REQUIRED COMPONENTS
+  rospy
+  std_msgs
+  message_generation
+)
+
+add_message_files(
+  FILES
+  Age.msg
+)
+
+generate_messages(
+  DEPENDENCIES
+  std_msgs
+)
+
+catkin_package(
+  CATKIN_DEPENDS rospy message_runtime
+)`,
+    "package.xml": r`<build_depend>message_generation</build_depend>
+<exec_depend>message_runtime</exec_depend>`
+  }
+},
+
+{
+  u: "Unit 2 · Practice Exercises",
+  t: "Unit 2: Practice Exercises 2.1 – 2.3",
+  a: "Apply publishers, subscribers, and custom messages to a live local TurtleBot3 simulation in Gazebo (replacing Construct's Kobuki topic /kobuki/laser/scan with TurtleBot3's /scan).",
+  tabs: {
+    "Sim Setup": r`# Start local TurtleBot3 Gazebo world before Exercises 2.1 - 2.3
+export TURTLEBOT3_MODEL=burger
+roslaunch turtlebot3_gazebo turtlebot3_world.launch
+
+# Verify standard TurtleBot3 topics:
+rostopic list    # Look for /cmd_vel, /odom, /scan`,
+    "Ex 2.1 /cmd_vel": r`EXERCISE 2.1 — Publish Velocity Commands:
+1. Create a package and Python publisher node.
+2. Publish geometry_msgs/Twist messages to /cmd_vel to drive TurtleBot3 forward or in a curve.
+3. Verify messages with "rostopic echo /cmd_vel" and stop with Ctrl+C.`,
+    "Ex 2.2 /odom": r`EXERCISE 2.2 — Subscribe to Odometry:
+1. Create a Python subscriber node listening to /odom (nav_msgs/Odometry).
+2. Inside the callback, print the robot's current position:
+   msg.pose.pose.position.x, msg.pose.pose.position.y`,
+    "Ex 2.3 Age & /scan": r`EXERCISE 2.3 — Custom Message & LaserScan Inspection:
+1. Write a publisher node that publishes your custom Age.msg message.
+2. Inspect TurtleBot3's LiDAR topic /scan (replacing /kobuki/laser/scan):
+   rostopic info /scan
+   rosmsg show sensor_msgs/LaserScan`
+  }
+},
+
+{
+  u: "Unit 2 · Hints & Warnings",
+  t: "Unit 2: Topics Hints & Common Pitfalls",
+  a: "Most Unit 2 bugs come from CMakeLists.txt syntax, unsourced terminals, or Python import shadowing. Keep these five rules handy.",
+  tabs: {
+    "Uncomment CMake": r`WARNING — Uncomment CMakeLists.txt Completely:
+When enabling add_message_files(...) and generate_messages(...), make sure you
+uncomment the entire block—including the closing parentheses ")".`,
+    "Placeholder Names": r`TIP — Replace Placeholder Package Names:
+In boilerplate CMakeLists.txt and package.xml snippets, replace placeholder
+names (like "topic_ex") with your actual package name.`,
+    "Source Setup": r`WARNING — Source After Every catkin_make:
+Whenever you compile a new package or custom message, run:
+  source ~/catkin_ws/devel/setup.bash
+in EVERY open terminal before running rosmsg show or launching nodes.`,
+    "rosmsg show": r`TIP — Verify Before Importing in Python:
+Run "rosmsg show <pkg>/<MsgName>" right after catkin_make.
+If rosmsg cannot find it, Python will raise ImportError too.`,
+    "Name Collisions": r`WARNING — Avoid Package / Script Name Collisions:
+Never give a Python script the exact same name as its ROS package
+(e.g., my_pkg/src/my_pkg.py), or Python's "from my_pkg.msg import ..."
+will import your script instead of the generated message module.`
+  }
+},
+
+{
+  u: "Unit 2 · Local Milestone Assessment",
+  t: "Unit 2: Topics Quiz (Autonomous Wall Avoidance)",
+  a: "Converted from the book's auto-graded quiz into a self-verified local milestone on TurtleBot3. Build package topics_quiz with topics_quiz.launch and topics_quiz_node.",
+  tabs: {
+    "Specification": r`Package: topics_quiz
+Launch:  topics_quiz.launch
+Node:    topics_quiz_node
+
+Task:
+- Subscribe to /scan (sensor_msgs/LaserScan) on local TurtleBot3.
+- Publish velocity commands to /cmd_vel (geometry_msgs/Twist).
+- Behavior:
+  * Path clear ahead (>= 1 m): move forward.
+  * Obstacle < 1 m ahead: turn left.
+  * Obstacle < 1 m on left: turn right.
+  * Obstacle < 1 m on right: turn left.`,
+    "LaserScan Hints (1-4)": r`1. Check len(msg.ranges) before indexing—TurtleBot3 LiDAR uses 360 samples
+   (whereas Kobuki used 720).
+2. Confirm front/left/right indices from angle_min and angle_max:
+   On TurtleBot3: index 0 = front, 90 = left, 270 = right.
+3. Guard against inf and nan values in msg.ranges before comparing < 1.0.
+4. Publish a zero Twist message when stopping so the robot does not drift.`,
+    "Pass Checklist": r`LOCAL SELF-VERIFICATION CHECKLIST:
+[ ] roslaunch topics_quiz topics_quiz.launch starts cleanly with zero errors.
+[ ] TurtleBot3 drives forward autonomously in turtlebot3_world.launch.
+[ ] Robot turns smoothly away from walls and runs for 60s without colliding.`
+  },
+  q: ["On TurtleBot3's 360-sample /scan array, what should you guard against before checking '< 1.0'?", ["inf and nan range values", "Negative timestamps"], 0]
+},
+
+// ==================== UNIT 3: ROS SERVICES ====================
+{
+  u: "Unit 3 · Conceptual Lecture",
+  t: "Unit 3: ROS Services — Synchronous Request / Response",
+  a: "A service is a synchronous one-to-one call: the client sends a request and blocks until the server returns a response. Use services for short, discrete operations rather than continuous data streams.",
+  flow: ["Client", "Server", [
+    "Client sends Request (e.g., side = 1.0, repetitions = 2)",
+    "Server executes and returns Response (success = True)"
+  ]],
+  tabs: {
+    "Topics vs Services": r`When to Choose Each Pattern:
+- Topics:   Continuous, asynchronous data streams (sensors, /cmd_vel).
+- Services: Quick, synchronous request -> response calls (spawn, reset, toggle).
+- Actions:  Long-running tasks needing feedback and cancellation (navigation, flight).`,
+    "Client & Server API": r`# Service Client:
+rospy.wait_for_service("/service_name")
+proxy = rospy.ServiceProxy("/service_name", SrvType)
+response = proxy(request)
+
+# Service Server:
+def callback(request):
+    return SrvTypeResponse(success=True)
+srv = rospy.Service("/service_name", SrvType, callback)
+rospy.spin()`,
+    ".srv Structure": r`# Request fields go above ---, Response fields go below ---
+int32 duration
+---
+bool success`,
+    "Build Config": r`# In CMakeLists.txt (above generate_messages):
+add_service_files(
+  FILES
+  MyCustomServiceMessage.srv
+)
+
+# Then compile and source:
+cd ~/catkin_ws && catkin_make && source devel/setup.bash`
+  },
+  q: ["Which task is the best fit for a ROS Service?", ["Spawning or deleting a model in Gazebo", "Streaming 30 FPS camera frames"], 0]
+},
+
+{
+  u: "Unit 3 · Guided Examples (Part 1 of 2)",
+  t: "Unit 3: Guided Examples 3.1 – 3.5 (Service Clients)",
+  a: "Adapted from the proprietary IRI WAM Arm to open-source turtlesim built-in services (/spawn, /kill) and local package path lookup via rospkg.",
+  tabs: {
+    "Ex 3.1 rosservice": r`# Terminal 1: roscore
+# Terminal 2: rosrun turtlesim turtlesim_node
+
+rosservice list
+rosservice info /spawn`,
+    "Ex 3.2 CLI Call": r`# Call /spawn from the terminal (press TAB twice after /spawn to auto-fill YAML)
+rosservice call /spawn "x: 2.0
+y: 2.0
+theta: 0.0
+name: 'turtle2'"`,
+    "Ex 3.3 rossrv show": r`# Inspect the exact request and response fields of a service type
+rossrv show turtlesim/Spawn`,
+    "Ex 3.4 Client Code": r`#!/usr/bin/env python
+# simple_service_client.py (adapted to turtlesim/Spawn)
+import rospy
+from turtlesim.srv import Spawn, SpawnRequest
+
+rospy.init_node("service_client")
+rospy.wait_for_service("/spawn")
+spawn_service = rospy.ServiceProxy("/spawn", Spawn)
+
+req = SpawnRequest()
+req.x = 3.0
+req.y = 3.0
+req.theta = 0.0
+req.name = "turtle2"
+
+result = spawn_service(req)
+print("Spawned:", result.name)`,
+    "Ex 3.5 rospkg Path": r`# Resolve the local filesystem path of your own package
+import rospkg
+
+rospack = rospkg.RosPack()
+pkg_path = rospack.get_path("my_package")
+print(pkg_path)`
+  }
+},
+
+{
+  u: "Unit 3 · Guided Examples (Part 2 of 2)",
+  t: "Unit 3: Guided Examples 3.6 – 3.8 (Service Servers & Custom .srv)",
+  a: "Write a basic std_srvs/Empty Service Server, define and compile a custom .srv file, and handle custom request/response fields in Python.",
+  tabs: {
+    "Ex 3.6 Basic Server": r`#!/usr/bin/env python
+# simple_service_server.py
+import rospy
+from std_srvs.srv import Empty, EmptyResponse
+
+def my_callback(request):
+    print("My_callback has been called")
+    return EmptyResponse()
+
+rospy.init_node("service_server")
+my_service = rospy.Service("/my_service", Empty, my_callback)
+rospy.spin()`,
+    "Ex 3.7 Custom .srv": r`# File: srv/MyCustomServiceMessage.srv
+int32 duration
+---
+bool success
+
+# CMakeLists.txt: add_service_files(FILES MyCustomServiceMessage.srv)
+# Build & verify:
+# cd ~/catkin_ws && catkin_make && source devel/setup.bash
+# rossrv show my_custom_srv_msg_pkg/MyCustomServiceMessage`,
+    "Ex 3.8 Custom Server": r`#!/usr/bin/env python
+# custom_service_server.py
+import rospy
+from my_custom_srv_msg_pkg.srv import (
+    MyCustomServiceMessage,
+    MyCustomServiceMessageResponse
+)
+
+def my_callback(request):
+    response = MyCustomServiceMessageResponse()
+    response.success = request.duration > 5
+    return response
+
+rospy.init_node("custom_service_server")
+my_service = rospy.Service("/my_service", MyCustomServiceMessage, my_callback)
+rospy.spin()`
+  }
+},
+
+{
+  u: "Unit 3 · Practice Exercises",
+  t: "Unit 3: Practice Exercises 3.1 – 3.3 (Open-Source Replacements)",
+  a: "All proprietary IRI WAM and BB-8 exercises replaced with public TurtleBot3 Gazebo and turtlesim equivalents while teaching identical ROS Service skills.",
+  tabs: {
+    "Ex 3.1 Delete Model": r`EXERCISE 3.1 — Delete a Model via Gazebo Service Client:
+(Replaces IRI WAM bowl_1)
+1. Launch TurtleBot3 in Gazebo:
+   roslaunch turtlebot3_gazebo turtlebot3_world.launch
+2. Write a Python Service Client calling /gazebo/delete_model (gazebo_msgs/DeleteModel)
+   to delete a spawned box or model by name and print the response.
+   (Lightweight 2D alternative: call turtlesim's /kill and /spawn services.)`,
+    "Ex 3.2 Circle (Empty)": r`EXERCISE 3.2 — Move TurtleBot3 in a Circle (std_srvs/Empty):
+(Replaces BB-8 /move_bb8_in_circle)
+1. Create a Service Server /move_tb3_in_circle using std_srvs/Empty.
+2. When called, publish linear.x and angular.z on /cmd_vel to drive TurtleBot3 in a circle.
+3. Add a .launch file for the server and a Service Client script to trigger it.`,
+    "Ex 3.3 Circle (Timed)": r`EXERCISE 3.3 — Timed Circle Service Server (Custom .srv):
+(Replaces BB-8 /move_bb8_in_circle_custom)
+1. Use MyCustomServiceMessage.srv (int32 duration --- bool success).
+2. Create Service Server /move_tb3_in_circle_custom that drives TurtleBot3 in a circle
+   for request.duration seconds, publishes zero Twist to stop, and returns success = True.`
+  }
+},
+
+{
+  u: "Unit 3 · Hints & Warnings",
+  t: "Unit 3: Services Hints & Troubleshooting",
+  a: "Key troubleshooting rules for local ROS Services and open-loop motion timing.",
+  tabs: {
+    "Sim Running Check": r`WARNING — Ensure Simulation & Server Are Running:
+If your Service Client hangs indefinitely at rospy.wait_for_service(...),
+verify that Gazebo/turtlesim and your service server node are running:
+  rosservice list`,
+    "TAB-TAB CLI": r`TIP — Auto-Fill YAML with TAB-TAB:
+When testing a service from the CLI, type:
+  rosservice call /service_name <space>
+and press TAB twice to auto-fill the exact YAML request structure.`,
+    "Callback Syntax": r`TIP — Request & Response Objects:
+Inside def my_callback(request):
+- Read inputs via request.<field_name>
+- Return an instance of <ServiceName>Response() with response fields populated.`,
+    "Re-Source .srv": r`WARNING — Re-Source After Compiling .srv Files:
+After catkin_make compiles a new .srv file, run:
+  source ~/catkin_ws/devel/setup.bash
+in every open terminal before running rossrv show or launching your nodes.`,
+    "Open-Loop Scaling": r`TIP — Square-Movement side Scaling:
+In time-based open-loop motion (without odometry feedback), calibrate side duration
+from your robot's actual linear speed:
+  move_time = side / linear.x
+  turn_time = (pi / 2) / angular.z`
+  }
+},
+
+{
+  u: "Unit 3 · Local Milestone Assessment & Diagrams",
+  t: "Unit 3: Services Quiz & Figs. 3.1 – 3.2 (TurtleBot3 Squares)",
+  a: "Adapted from BB-8 to local TurtleBot3. Build package services_quiz with SquareMoveServiceMessage.srv and Service Server /move_tb3_in_square_custom.",
+  diag: "squarePath",
+  tabs: {
+    "Specification": r`Package: services_quiz
+Service: /move_tb3_in_square_custom
+
+Task:
+1. Create SquareMoveServiceMessage.srv (side, repetitions --- success).
+2. Implement Service Server /move_tb3_in_square_custom driving TurtleBot3 in a square
+   of length 'side' meters, repeated 'repetitions' times, stopping cleanly afterward.
+3. Implement a Service Client that executes:
+   - 2 small squares (side >= 1.0 m, repetitions = 2)
+   - 1 big square   (side >= 2.0 m, repetitions = 1)`,
+    "SquareMoveServiceMessage.srv": r`# File: services_quiz/srv/SquareMoveServiceMessage.srv
+float64 side         # Distance of each side of the square (meters)
+int32 repetitions    # Number of times to repeat the square
+---
+bool success         # True if completed cleanly`,
+    "Pass Checklist": r`LOCAL SELF-VERIFICATION CHECKLIST:
+[ ] rossrv show services_quiz/SquareMoveServiceMessage shows side, repetitions, success.
+[ ] Client triggers 2 small squares (>= 1 m) and 1 big square (>= 2 m) on TurtleBot3.
+[ ] Dimensions verified on the Gazebo grid or via /odom.
+[ ] Robot comes to a full stop after each call and returns success: True.`
+  },
+  q: ["What happens to a Service Client while the server is still moving the robot?", ["It blocks until the server returns a Response", "It receives continuous feedback automatically"], 0]
+},
+
+// ==================== UNIT 4: ROS ACTIONS ====================
+// (Python Classes chapter pp. 81-89 removed per curriculum rules)
+{
+  u: "Unit 4 · Conceptual Lecture & Diagram",
+  t: "Unit 4: ROS Actions — Asynchronous Goals, Feedback & Cancel",
+  a: "Actions handle long-running tasks asynchronously: the client sends a goal, receives continuous feedback while doing other work, can cancel mid-flight, and gets a final result. (Python Classes skipped per curriculum order.)",
+  diag: "actionInterface",
+  flow: ["Client", "Server", [
+    "Client sends Goal on /goal (non-blocking)",
+    "Server streams continuous updates on /feedback",
+    "Server sends final outcome on /result (or PREEMPTED on /cancel)"
+  ]],
+  tabs: {
+    "Async Model": r`Why Use Actions Instead of Services?
+- Non-blocking execution: Client can run other code while the goal is active.
+- Continuous feedback: Server publishes progress updates during execution.
+- Preemption: Client can cancel a running goal at any time via cancel_goal().`,
+    "5 Action Topics": r`Every Action Server automatically exposes 5 topics:
+1. /<action>/goal      (Client -> Server)
+2. /<action>/cancel    (Client -> Server)
+3. /<action>/status    (Server -> Client)
+4. /<action>/feedback  (Server -> Client)
+5. /<action>/result    (Server -> Client)`,
+    "Client Patterns": r`# 1. Blocking wait:
+client.send_goal(goal, feedback_cb=feedback_callback)
+client.wait_for_result()
+
+# 2. Non-blocking polling (PENDING=0, ACTIVE=1, DONE=2, WARN=3, ERROR=4):
+while client.get_state() < 2:
+    # Do other work here
+    rate.sleep()
+
+# 3. Preempt / Cancel:
+client.cancel_goal()`,
+    ".action Build": r`# File: action/Name.action (3 sections separated by ---)
+int32 goal_value
+---
+int32 result_value
+---
+int32 feedback_value
+
+# CMakeLists.txt:
+# find_package(... actionlib_msgs)
+# add_action_files(FILES Name.action)
+# generate_messages(DEPENDENCIES actionlib_msgs std_msgs)`
+  },
+  q: ["When polling client.get_state(), which states mean the goal is still in progress?", ["PENDING (0) and ACTIVE (1)", "DONE (2) and ERROR (4)"], 0]
+},
+
+{
+  u: "Unit 4 · Practice Exercises (Part 1 of 3)",
+  t: "Unit 4: Practice Exercises 4.1 – 4.5 (hector_quadrotor & CLI)",
+  a: "Parrot AR.Drone simulator replaced with open-source hector_quadrotor in Gazebo. Inspect the 5 action topics, send CLI goals, and write your first SimpleActionClient.",
+  tabs: {
+    "hector Setup": r`# Launch open-source hector_quadrotor in Gazebo (replaces Parrot AR.Drone):
+roslaunch hector_quadrotor_gazebo quadrotor_empty_world.launch
+
+# Enable motors before sending /cmd_vel flight commands:
+rosservice call /enable_motors "enable: true"
+
+# Action Server options for Ex 4.1 - 4.10:
+# Option A: Use built-in hector_quadrotor_actions (/action/pose, /action/takeoff)
+# Option B: Run a local ~30-line Python camera Action Server subscribing to /front_cam/camera/image`,
+    "Ex 4.1 Topics": r`EXERCISE 4.1 — Inspect Action Topics:
+1. Launch hector_quadrotor and its action server.
+2. Run "rostopic list | grep action" to verify all 5 action topics
+   (/goal, /cancel, /status, /feedback, /result) are advertised.`,
+    "Ex 4.2 CLI Goal": r`EXERCISE 4.2 — Send a Goal via rostopic pub:
+1. Publish a goal directly to /<action_server>/goal using rostopic pub.
+2. Press TAB twice to auto-fill the ActionGoal YAML structure.`,
+    "Ex 4.3 Monitor": r`EXERCISE 4.3 — Monitor Feedback, Status & Result:
+1. Open separate local terminals and echo:
+   rostopic echo /<action_server>/feedback
+   rostopic echo /<action_server>/status
+   rostopic echo /<action_server>/result
+2. Send a goal and observe the live state transitions.`,
+    "Ex 4.4 Action Client": r`#!/usr/bin/env python
+# hector_action_client.py (adapted from ardrone_action_client.py)
+import rospy, actionlib
+from hector_uav_msgs.msg import PoseAction, PoseGoal
+
+def feedback_cb(feedback):
+    rospy.loginfo("Feedback received")
+
+rospy.init_node("hector_action_client")
+client = actionlib.SimpleActionClient("/action/pose", PoseAction)
+client.wait_for_server()
+
+goal = PoseGoal()
+goal.target_pose.header.frame_id = "world"
+goal.target_pose.pose.position.z = 1.5
+client.send_goal(goal, feedback_cb=feedback_cb)
+client.wait_for_result()`,
+    "Ex 4.5 rosmsg show": r`EXERCISE 4.5 — Inspect Generated Action Messages:
+Run rosmsg show on the ActionGoal, ActionFeedback, and ActionResult types
+to see how actionlib wraps your .action fields with headers and GoalIDs.`
+  }
+},
+
+{
+  u: "Unit 4 · Practice Exercises (Part 2 of 3)",
+  t: "Unit 4: Practice Exercises 4.6 – 4.10 (Client Control & axclient)",
+  a: "Compare blocking wait_for_result() vs. non-blocking get_state() polling, cancel goals mid-execution, test with the native axclient GUI, and fly hector_quadrotor concurrently.",
+  tabs: {
+    "Ex 4.6 wait_for_result": r`EXERCISE 4.6 — Blocking Client (wait_for_result_test.py):
+1. Send a goal to your action server and call client.wait_for_result().
+2. Print a message before and after wait_for_result() to observe that execution
+   pauses until the server finishes.`,
+    "Ex 4.7 get_state Loop": r`EXERCISE 4.7 — Non-Blocking Polling (no_wait_for_result_test.py):
+1. Replace wait_for_result() with a loop polling client.get_state():
+   PENDING = 0
+   ACTIVE  = 1
+   DONE    = 2
+   while client.get_state() < DONE:
+       rospy.loginfo("Doing other work while drone executes goal...")
+       rate.sleep()`,
+    "Ex 4.8 cancel_goal": r`EXERCISE 4.8 — Preempt / Cancel a Goal (cancel_goal_test.py):
+1. Send a goal and track feedback count or elapsed time inside your loop.
+2. Call client.cancel_goal() mid-execution and confirm the server stops cleanly
+   with state PREEMPTED.`,
+    "Ex 4.9 axclient GUI": r`EXERCISE 4.9 — Interactive Testing with Local axclient.py:
+# Launch native desktop GUI directly from your terminal (no browser tab needed):
+rosrun actionlib axclient.py /<your_action_server_name>
+
+# Send a goal, watch live feedback, and click "Cancel Goal" to test preemption.`,
+    "Ex 4.10 Square + Client": r`EXERCISE 4.10 — Concurrent Drone Square Flight + Action Client:
+1. Enable motors: rosservice call /enable_motors "enable: true"
+2. Send a goal using your non-blocking Action Client (Ex 4.7).
+3. Inside the while client.get_state() < DONE loop, publish /cmd_vel commands
+   to fly hector_quadrotor in a square while the action runs concurrently.`
+  }
+},
+
+{
+  u: "Unit 4 · Practice Exercises (Part 3 of 3)",
+  t: "Unit 4: Practice Exercises 4.11 – 4.13 (Action Servers)",
+  a: "Build and test a simulator-free Fibonacci Action Server, compile a custom .action file, and implement your own Drone Square-Flight Action Server on hector_quadrotor.",
+  tabs: {
+    "Ex 4.11 [Pt 1] Fibonacci": r`#!/usr/bin/env python
+# fibonacci_action_server.py (pure actionlib — no drone simulator required)
+import rospy, actionlib
+from actionlib_tutorials.msg import FibonacciAction, FibonacciFeedback, FibonacciResult
+
+class FibonacciServer:
+    def __init__(self):
+        self._as = actionlib.SimpleActionServer("fibonacci_as", FibonacciAction, self.execute, False)
+        self._as.start()
+
+    def execute(self, goal):
+        r = rospy.Rate(1)
+        fb = FibonacciFeedback(sequence=[0, 1])
+        for i in range(1, goal.order):
+            if self._as.is_preempt_requested():
+                self._as.set_preempted()
+                return
+            fb.sequence.append(fb.sequence[i] + fb.sequence[i - 1])
+            self._as.publish_feedback(fb)
+            r.sleep()
+        self._as.set_succeeded(FibonacciResult(sequence=fb.sequence))
+
+rospy.init_node("fibonacci")
+FibonacciServer()
+rospy.spin()`,
+    "Ex 4.11 [Pt 2] Test": r`EXERCISE 4.11 [Part 2] — Test Fibonacci Action Server:
+1. Launch fibonacci_action_server.py in Terminal 1.
+2. Test it using axclient.py (rosrun actionlib axclient.py /fibonacci_as)
+   and verify both normal completion and mid-sequence cancellation.`,
+    "Ex 4.12a Name.action": r`# File: action/Name.action
+int32 goal_value
+---
+int32 result_value
+---
+int32 feedback_value
+
+# Add to CMakeLists.txt:
+# add_action_files(FILES Name.action)
+# generate_messages(DEPENDENCIES actionlib_msgs std_msgs)`,
+    "Ex 4.12b Verify": r`EXERCISE 4.12b — Compile & Verify Custom Action Messages:
+cd ~/catkin_ws && catkin_make
+source ~/catkin_ws/devel/setup.bash
+rosmsg list | grep Name
+# Verify all 7 generated types: Action, ActionGoal, Goal, ActionResult, Result, ActionFeedback, Feedback`,
+    "Ex 4.13 Drone Square AS": r`EXERCISE 4.13 — Custom Drone Square-Flight Action Server (hector_quadrotor):
+1. Create an Action Server accepting an integer goal (seconds per square side).
+2. On goal receipt: enable motors, take off, fly a square via /cmd_vel while
+   publishing the current side (1..4) as feedback, land, and return total duration.`
+  }
+},
+
+{
+  u: "Unit 4 · Hints & Local Milestone Assessment",
+  t: "Unit 4: Actions Hints & Actions Quiz (hector_quadrotor)",
+  a: "Clean local-ROS action hints paired with the self-verified Actions Milestone Assessment on hector_quadrotor.",
+  tabs: {
+    "Unit 4 Hints": r`1. WARNING — Keep Action Server Running:
+   An Action Client cannot send goals unless the Action Server is active in another terminal.
+
+2. NOTE — Harmless TCP/IP Disconnect [WARN] on Shutdown:
+   Seeing a brief TCP/IP or socket disconnect warning on Ctrl+C is normal in actionlib.
+
+3. INFO — std_msgs Is Built-In:
+   Never create std_msgs manually—just list it as a dependency in package.xml and CMakeLists.txt.`,
+    "Quiz Spec": r`Package: actions_quiz
+Launch:  action_custom_msg.launch
+Server:  /action_custom_msg_as
+
+Task:
+- When receiving goal "UP" or "DOWN":
+  * Enable motors on hector_quadrotor (/enable_motors).
+  * Command /cmd_vel (linear.z) to ascend or descend ~1 meter.
+  * Publish the active command string ("UP" or "DOWN") as feedback at 1 Hz.`,
+    "CustomActionMsg.action": r`# File: actions_quiz/action/CustomActionMsg.action
+string goal
+---
+---
+string feedback`,
+    "Pass Checklist": r`LOCAL SELF-VERIFICATION CHECKLIST:
+[ ] roslaunch actions_quiz action_custom_msg.launch advertises /action_custom_msg_as topics.
+[ ] Sending "UP" ascends hector_quadrotor ~1 m and publishes "UP" feedback at 1 Hz.
+[ ] Sending "DOWN" descends hector_quadrotor ~1 m and publishes "DOWN" feedback at 1 Hz.`
+  },
+  q: ["Which topic lets a client stop a running Action Server goal before completion?", ["/cancel", "/status"], 0]
+},
+
+// ==================== UNIT 5: ROS DEBUGGING TOOLS ====================
+{
+  u: "Unit 5 · Conceptual Lecture & Diagram",
+  t: "Unit 5: ROS Debugging Tools & Fig. 5.1 (ROS LOG Levels)",
+  a: "Diagnose workspace errors with roswtf, emit 5-level structured logs into rqt_console, plot numeric streams with rqt_plot, inspect topology with rqt_graph, record/replay data with rosbag, and visualize sensors in RViz.",
+  diag: "logLevels",
+  tabs: {
+    "roswtf": r`# Diagnose environment, package, and live ROS graph issues:
+roswtf
+
+# Run inside a package directory to check that package's dependencies and launch files.`,
+    "5 Log Levels": r`ROS Logging Severity Levels (lowest -> highest):
+1. DEBUG  -> rospy.logdebug(msg)  (internal diagnostics, hidden by default)
+2. INFO   -> rospy.loginfo(msg)   (normal status messages)
+3. WARN   -> rospy.logwarn(msg)   (recoverable anomalies)
+4. ERROR  -> rospy.logerr(msg)    (serious task failures)
+5. FATAL  -> rospy.logfatal(msg)  (critical unrecoverable failures)`,
+    "rqt Suite": r`# Launch native local GUI tools directly from your terminal:
+rosrun rqt_console rqt_console     # Filter & inspect /rosout logs
+rosrun rqt_plot rqt_plot           # Real-time 2D plots of numeric topic fields
+rosrun rqt_graph rqt_graph         # Live graph of active nodes and topics`,
+    "rosbag & RViz": r`# Record & replay topics locally (store in ~/catkin_ws/bags/):
+mkdir -p ~/catkin_ws/bags && cd ~/catkin_ws/bags
+rosbag record -O test.bag /odom /scan
+rosbag info test.bag
+rosbag play test.bag
+
+# Launch 3D visualizer locally:
+rosrun rviz rviz`
+  },
+  q: ["Which tool records live ROS topics to disk so you can replay them later for offline debugging?", ["rosbag", "roswtf"], 0]
+},
+
+{
+  u: "Unit 5 · Guided Examples & Hints",
+  t: "Unit 5: Guided Examples 5.1 – 5.2 & RViz Hints",
+  a: "Run the 5-level Python logger demo into local rqt_console and configure local RViz for TurtleBot3.",
+  tabs: {
+    "Ex 5.1 logger_example.py": r`#!/usr/bin/env python
+# logger_example.py
+import rospy
+
+rospy.init_node("log_demo", log_level=rospy.DEBUG)
+rate = rospy.Rate(0.5)
+
+while not rospy.is_shutdown():
+    rospy.logdebug("There is a missing droid")
+    rospy.loginfo("The Emperor's cap is in danger")
+    rospy.logwarn("Help me Obi-Wan Kenobi")
+    rospy.logerr("The rebels are attacking")
+    rospy.logfatal("The Death Star has exploded")
+    rate.sleep()
+
+# Inspect live in Terminal 2: rosrun rqt_console rqt_console`,
+    "Ex 5.2 Local RViz": r`# With local TurtleBot3 running in Gazebo:
+rosrun rviz rviz
+
+# Configure Displays:
+# 1. Global Options -> Fixed Frame: odom
+# 2. Add -> RobotModel
+# 3. Add -> LaserScan (Topic: /scan)
+# 4. Add -> Camera (Topic: /camera/rgb/image_raw on Waffle Pi)`,
+    "Hint: Maximize RViz": r`TIP — Maximize the RViz Window:
+RViz contains many panels (Displays, Views, Tool Properties).
+Maximizing the window prevents topic dropdowns and display settings from clipping.`,
+    "Hint: RViz Performance": r`TIP — RViz Performance on VMs / Integrated GPUs:
+If RViz lags locally, disable high-bandwidth displays (PointCloud2, raw Camera)
+when not actively inspecting them, and keep lightweight displays (LaserScan, TF) on.`
+  }
+},
+
+{
+  u: "Unit 5 · Practice Exercises",
+  t: "Unit 5: Practice Exercises 5.1 – 5.4",
+  a: "Practice every local ROS debugging tool against your running TurtleBot3 Gazebo simulation.",
+  tabs: {
+    "Ex 5.1 Console & roswtf": r`EXERCISE 5.1 — Log Filtering & System Diagnostics:
+1. Run logger_example.py with log_level=rospy.DEBUG.
+2. Open rqt_console and filter to show only WARN, ERROR, and FATAL messages.
+3. Run roswtf in a local terminal and review its report.`,
+    "Ex 5.2 rqt_plot": r`EXERCISE 5.2 — Live Telemetry Plotting:
+1. Launch TurtleBot3 in Gazebo and teleoperate it.
+2. Run "rosrun rqt_plot rqt_plot".
+3. Plot /odom/pose/pose/position/x and /cmd_vel/linear/x in real time.`,
+    "Ex 5.3 Graph & rosbag": r`EXERCISE 5.3 — Topology Graph & Bag Replay:
+1. Run "rosrun rqt_graph rqt_graph" to inspect active nodes and topics.
+2. Record /odom and /scan for 15 seconds into ~/catkin_ws/bags/test.bag.
+3. Inspect with "rosbag info test.bag" and replay with "rosbag play test.bag".`,
+    "Ex 5.4 RViz Config": r`EXERCISE 5.4 — Custom RViz Visualization:
+1. Launch local RViz with TurtleBot3 running in turtlebot3_world.launch.
+2. Add TF, LaserScan (/scan), and Odometry (/odom) displays.
+3. Save your .rviz config file inside your ROS package.`
+  }
+},
+
+// ==================== APPENDICES 1 & 2 ====================
+// (Capstone Projects pp. 148-195 removed per curriculum rules)
+{
+  u: "Appendix 1 · Local Setup & Example A.1",
+  t: "Appendix 1: Installing ROS Locally & Example A.1",
+  a: "Complete local ROS installation commands updated for Ubuntu 20.04 / ROS Noetic (or Melodic on Ubuntu 18.04), open-source course simulators, local setup hints, and the turtlesim smoke test. (Capstone Projects skipped per curriculum order.)",
+  tabs: {
+    "Install ROS": r`# Ubuntu 20.04 / ROS Noetic (substitute 'melodic' on Ubuntu 18.04)
+sudo sh -c 'echo "deb http://packages.ros.org/ros/ubuntu $(lsb_release -sc) main" > /etc/apt/sources.list.d/ros-latest.list'
+sudo apt install curl
+curl -s https://raw.githubusercontent.com/ros/rosdistro/master/ros.asc | sudo apt-key add -
+
+sudo apt update
+sudo apt install ros-noetic-desktop-full
+
+sudo apt install python3-rosdep
+sudo rosdep init && rosdep update
+
+echo "source /opt/ros/noetic/setup.bash" >> ~/.bashrc
+source ~/.bashrc`,
+    "Install Simulators": r`# 1. TurtleBot3 Gazebo Simulations (replaces Kobuki & BB-8):
+sudo apt install ros-noetic-turtlebot3 ros-noetic-turtlebot3-simulations
+echo "export TURTLEBOT3_MODEL=burger" >> ~/.bashrc
+source ~/.bashrc
+
+# 2. hector_quadrotor (replaces Parrot AR.Drone):
+# Clone a ROS Noetic/Melodic-compatible hector_quadrotor fork into ~/catkin_ws/src,
+# run: rosdep install --from-paths src --ignore-src -r -y
+# then: cd ~/catkin_ws && catkin_make && source devel/setup.bash`,
+    "Hints (Setup & roscore)": r`1. INFO — Expect desktop-full Installation to Take Time:
+   ros-<distro>-desktop-full downloads Gazebo, RViz, PCL, and OpenCV (~hundreds of MB).
+   Plan for 10-30 minutes depending on your internet connection.
+
+2. WARNING — Start roscore Manually Locally:
+   Local ROS does not auto-start roscore. Run "roscore" in Terminal 1 before rosrun
+   (roslaunch starts roscore automatically if one is not already running).`,
+    "Ex A.1 turtlesim Test": r`# Example A.1 (PDF pp. 199-201) — Verify Local ROS Installation:
+
+# Terminal 1:
+roscore
+
+# Terminal 2:
+rosrun turtlesim turtlesim_node
+
+# Terminal 3:
+rosrun turtlesim turtle_teleop_key
+
+# Use arrow keys in Terminal 3 to drive the 2D turtle.`
+  },
+  q: ["Which three commands verify a fresh local ROS installation in Example A.1?", ["roscore, turtlesim_node, and turtle_teleop_key", "catkin_make, roswtf, and rqt_plot"], 0]
+},
+
+{
+  u: "Appendix 2 · Workspaces & Exercise A.1",
+  t: "Appendix 2: Managing ROS Workspaces & Exercise A.1",
+  a: "Create and overlay a secondary Catkin workspace (~/mynew_ws) on top of /opt/ros/<distro> and ~/catkin_ws.",
+  tabs: {
+    "Overlay ~/mynew_ws": r`# Create and compile a second Catkin workspace:
+mkdir -p ~/mynew_ws/src
+cd ~/mynew_ws
+catkin_make
+
+# Overlay it on top of your existing ROS environment:
+source ~/mynew_ws/devel/setup.bash --extend`,
+    "Ex A.1 Practice": r`EXERCISE A.1 — Build & Overlay ~/mynew_ws:
+1. Create ~/mynew_ws/src and build it with catkin_make.
+2. Source ~/mynew_ws/devel/setup.bash --extend.
+3. Verify your workspace layering order with echo $ROS_PACKAGE_PATH.`,
+    "Verify Path": r`echo $ROS_PACKAGE_PATH
+# Expected output starts with:
+# /home/<user>/mynew_ws/src:/home/<user>/catkin_ws/src:/opt/ros/<distro>/share`
+  },
+  q: ["Which flag lets you overlay ~/mynew_ws on top of an already-sourced workspace?", ["--extend", "--force"], 0]
+}
+];
+
+let i = 0;
+const $ = x => document.getElementById(x);
+function el(tag, text, parent) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+
+// Populate chapter/slide jump selector
+S.forEach((s, idx) => {
+  const opt = document.createElement("option");
+  opt.value = idx;
+  opt.textContent = (idx + 1) + ". " + s.t;
+  $("jump").appendChild(opt);
+});
+
+
+function show() {
+  const s = S[i];
+  $("badge").textContent = s.u;
+  $("h").textContent = s.t;
+  $("a").textContent = s.a;
+  $("n").textContent = (i + 1) + " of " + S.length;
+  $("jump").value = i;
+  ["d", "f", "tabs", "q"].forEach(x => $(x).textContent = "");
+  $("prev").disabled = !i;
+  $("next").disabled = i === S.length - 1;
+
+  if (s.diag && DIAGRAMS[s.diag]) {
+    const box = el("div", "", $("d"));
+    box.className = "diagram";
+    box.innerHTML = DIAGRAMS[s.diag];
+  }
+
+  if (s.flow) {
+    const [from, to, steps] = s.flow;
+    const box = el("div", "", $("f"));
+    box.className = "flow";
+    const ends = el("div", "", box);
+    ends.className = "ends";
+    el("span", from, ends);
+    el("span", to, ends);
+    const tr = el("div", "", box);
+    tr.className = "track";
+    const d = el("div", "", tr);
+    d.className = "dot";
+    const b = el("button", "Send next message", box);
+    const p = el("div", "", box);
+    p.className = "flow-msg";
+    let k = 0;
+    b.addEventListener("click", () => {
+      const m = steps[k % steps.length];
+      const back = k % steps.length > 0 && from === "Client";
+      d.style.transition = "none";
+      d.style.left = back ? "calc(100% - 20px)" : "0";
+      d.offsetWidth;
+      d.style.transition = "";
+      d.style.left = back ? "0" : "calc(100% - 20px)";
+      p.textContent = m;
+      k++;
+    });
+  }
+
+  Object.keys(s.tabs).forEach((k, j) => {
+    const b = el("button", k, $("tabs"));
+    const pick = () => {
+      [...$("tabs").children].forEach(c => c.setAttribute("aria-pressed", c === b));
+      $("c").textContent = s.tabs[k];
+    };
+    b.addEventListener("click", pick);
+    if (!j) pick();
+  });
+
+  if (s.q) {
+    const [text, opts, right] = s.q;
+    el("p", "Quick check: " + text, $("q"));
+    const out = document.createElement("strong");
+    opts.forEach((o, j) => {
+      const btn = el("button", o, $("q"));
+      btn.addEventListener("click", () => {
+        out.textContent = j === right ? "Correct." : "Not quite, try the other one.";
+      });
+    });
+    $("q").appendChild(out);
+  }
+  scrollTo(0, 0);
+}
+
+const LECTURER_TOKEN_KEY = "ros_lecturer_token";
+let mode = "slides"; // "slides" | "live"
+let role = "student"; // "student" | "lecturer"
+let personalSlide = 0;
+let liveSlide = 0;
+let lecturerActive = false;
+let viewerCount = 0;
+let ws = null;
+let reconnectTimer = null;
+let reconnectDelay = 1000;
+let statusPollTimer = null;
+let wsConnected = false;
+
+function isStudentLocked() {
+  return mode === "live" && role !== "lecturer";
+}
+
+function showBanner(msg) {
+  $("live-banner-text").textContent = msg;
+  $("live-banner").classList.add("show");
+}
+
+function hideBanner() {
+  $("live-banner").classList.remove("show");
+}
+
+function updateControlsUI() {
+  const locked = isStudentLocked();
+  $("prev").disabled = locked || !i;
+  $("next").disabled = locked || i === S.length - 1;
+  $("jump").disabled = locked;
+
+  $("mode-slides").setAttribute("aria-pressed", mode === "slides");
+  $("mode-live").setAttribute("aria-pressed", mode === "live");
+
+  const inLive = mode === "live";
+  $("live-controls").classList.toggle("hidden", !inLive);
+  $("slides-live-hint").classList.toggle("hidden", inLive || !lecturerActive);
+  $("toggle-live-dot").classList.toggle("hidden", inLive || !lecturerActive);
+  $("toggle-live-dot").classList.toggle("active", !inLive && lecturerActive);
+
+  if (inLive) {
+    const dot = $("live-status-dot");
+    const statusText = $("live-status-text");
+    dot.className = "live-dot";
+    if (!wsConnected) {
+      dot.classList.add("error");
+      statusText.textContent = "Reconnecting…";
+    } else if (lecturerActive) {
+      dot.classList.add("active");
+      statusText.textContent = "Live · " + viewerCount;
+    } else {
+      dot.classList.add("waiting");
+      statusText.textContent = "Waiting for lecturer";
+    }
+
+    const isLecturer = role === "lecturer";
+    $("live-role-badge").textContent = isLecturer ? "Presenting" : "Following lecturer";
+    $("btn-lecturer").classList.toggle("hidden", isLecturer);
+    $("btn-signout").classList.toggle("hidden", !isLecturer);
+  }
+}
+
+function applySlide(idx) {
+  const clamped = Math.max(0, Math.min(S.length - 1, idx));
+  if (i !== clamped) {
+    i = clamped;
+    show();
+  } else {
+    updateControlsUI();
+  }
+}
+
+function sendWs(payload) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(payload));
+  }
+}
+
+function clearReconnect() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+}
+
+function closeWs() {
+  clearReconnect();
+  wsConnected = false;
+  if (ws) {
+    const old = ws;
+    ws = null;
+    try {
+      old.onclose = null;
+      old.close();
+    } catch {}
+  }
+}
+
+function connectWs() {
+  closeWs();
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  const savedToken = sessionStorage.getItem(LECTURER_TOKEN_KEY);
+  const qs = savedToken ? "?token=" + encodeURIComponent(savedToken) : "";
+  const socket = new WebSocket(proto + "//" + location.host + "/ws" + qs);
+  ws = socket;
+
+  socket.onopen = () => {
+    if (ws !== socket) return;
+    wsConnected = true;
+    reconnectDelay = 1000;
+    updateControlsUI();
+  };
+
+  socket.onmessage = ev => {
+    if (ws !== socket) return;
+    let msg;
+    try {
+      msg = JSON.parse(ev.data);
+    } catch {
+      return;
+    }
+
+    if (msg.type === "role") {
+      role = msg.role === "lecturer" ? "lecturer" : "student";
+      if (msg.tokenInvalid) {
+        sessionStorage.removeItem(LECTURER_TOKEN_KEY);
+      }
+      if (typeof msg.slide === "number") {
+        liveSlide = msg.slide;
+        if (mode === "live") applySlide(liveSlide);
+      }
+      updateControlsUI();
+    } else if (msg.type === "taken_over") {
+      role = "student";
+      sessionStorage.removeItem(LECTURER_TOKEN_KEY);
+      if (typeof msg.slide === "number") {
+        liveSlide = msg.slide;
+        if (mode === "live") applySlide(liveSlide);
+      }
+      showBanner("Session taken over by another lecturer device.");
+      updateControlsUI();
+    } else if (msg.type === "state") {
+      lecturerActive = Boolean(msg.lecturerActive);
+      viewerCount = typeof msg.viewers === "number" ? msg.viewers : 0;
+      if (typeof msg.slide === "number") {
+        liveSlide = msg.slide;
+        if (mode === "live") applySlide(liveSlide);
+      }
+      updateControlsUI();
+    }
+  };
+
+  socket.onclose = () => {
+    if (ws !== socket) return;
+    ws = null;
+    wsConnected = false;
+    updateControlsUI();
+    if (mode === "live") {
+      reconnectTimer = setTimeout(connectWs, reconnectDelay);
+      reconnectDelay = Math.min(reconnectDelay * 1.5, 10000);
+    }
+  };
+
+  socket.onerror = () => {
+    if (ws !== socket) return;
+    wsConnected = false;
+    updateControlsUI();
+  };
+}
+
+async function pollStatus() {
+  if (mode !== "slides" || document.hidden) return;
+  try {
+    const res = await fetch("/api/status", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    lecturerActive = Boolean(data.lecturerActive);
+    viewerCount = typeof data.viewers === "number" ? data.viewers : 0;
+    if (typeof data.slide === "number") liveSlide = data.slide;
+    if (lecturerActive) {
+      $("slides-live-hint-text").textContent = "Live now · " + viewerCount + " watching";
+    }
+    updateControlsUI();
+  } catch {
+    // Ignore transient offline errors in Slides mode.
+  }
+}
+
+function startStatusPolling() {
+  if (statusPollTimer) return;
+  pollStatus();
+  statusPollTimer = setInterval(pollStatus, 15000);
+}
+
+function stopStatusPolling() {
+  if (statusPollTimer) {
+    clearInterval(statusPollTimer);
+    statusPollTimer = null;
+  }
+}
+
+function setMode(nextMode) {
+  if (mode === nextMode) return;
+  if (nextMode === "live") {
+    personalSlide = i;
+    mode = "live";
+    hideBanner();
+    stopStatusPolling();
+    applySlide(liveSlide);
+    connectWs();
+  } else {
+    mode = "slides";
+    hideBanner();
+    closeWs();
+    i = personalSlide;
+    show();
+    startStatusPolling();
+  }
+  updateControlsUI();
+}
+
+function go(d) {
+  if (isStudentLocked()) return;
+  const next = Math.max(0, Math.min(S.length - 1, i + d));
+  if (next === i) return;
+  i = next;
+  show();
+  if (mode === "live" && role === "lecturer") {
+    liveSlide = i;
+    sendWs({ type: "set_slide", slide: i });
+  }
+}
+
+$("jump").addEventListener("change", e => {
+  if (isStudentLocked()) {
+    e.target.value = i;
+    return;
+  }
+  i = Number(e.target.value);
+  show();
+  if (mode === "live" && role === "lecturer") {
+    liveSlide = i;
+    sendWs({ type: "set_slide", slide: i });
+  }
+});
+
+// Patch show() lock state right after it renders the slide
+const _origShow = show;
+show = function() {
+  _origShow();
+  updateControlsUI();
+};
+
+$("prev").addEventListener("click", () => go(-1));
+$("next").addEventListener("click", () => go(1));
+$("mode-slides").addEventListener("click", () => setMode("slides"));
+$("mode-live").addEventListener("click", () => setMode("live"));
+$("live-banner-close").addEventListener("click", hideBanner);
+
+const pinModal = $("pin-modal");
+const pinInput = $("pin-input");
+const pinError = $("pin-error");
+const pinSubmit = $("pin-submit");
+
+$("btn-lecturer").addEventListener("click", () => {
+  pinError.textContent = "";
+  pinInput.value = "";
+  pinModal.showModal();
+  setTimeout(() => pinInput.focus(), 20);
+});
+
+$("pin-cancel").addEventListener("click", () => pinModal.close());
+
+$("pin-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const pin = pinInput.value.trim();
+  if (!pin) {
+    pinError.textContent = "Please enter the PIN.";
+    return;
+  }
+  pinSubmit.disabled = true;
+  pinError.textContent = "";
+  try {
+    const res = await fetch("/api/auth", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pin }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      pinError.textContent = data.error || "Login failed.";
+      pinSubmit.disabled = false;
+      pinInput.select();
+      return;
+    }
+    sessionStorage.setItem(LECTURER_TOKEN_KEY, data.token);
+    role = "lecturer";
+    if (typeof data.slide === "number") {
+      liveSlide = data.slide;
+      applySlide(liveSlide);
+    }
+    hideBanner();
+    pinModal.close();
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      sendWs({ type: "auth", token: data.token });
+    } else {
+      connectWs();
+    }
+    updateControlsUI();
+  } catch {
+    pinError.textContent = "Network error. Please try again.";
+  } finally {
+    pinSubmit.disabled = false;
+  }
+});
+
+$("btn-signout").addEventListener("click", async () => {
+  const token = sessionStorage.getItem(LECTURER_TOKEN_KEY);
+  sessionStorage.removeItem(LECTURER_TOKEN_KEY);
+  role = "student";
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    sendWs({ type: "logout" });
+  } else if (token) {
+    fetch("/api/logout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token }),
+    }).catch(() => {});
+  }
+  updateControlsUI();
+});
+
+addEventListener("keydown", e => {
+  if (pinModal.open) return;
+  const tag = document.activeElement ? document.activeElement.tagName : "";
+  if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
+  if (isStudentLocked()) return;
+  if (e.key === "ArrowRight") go(1);
+  if (e.key === "ArrowLeft") go(-1);
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && mode === "slides") pollStatus();
+});
+
+show();
+startStatusPolling();
+</script></body></html>

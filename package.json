@@ -1,0 +1,10 @@
+{
+  "name": "ros-basics-live-slides",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "set-pin": "npx wrangler secret put LECTURER_PIN"
+  }
+}
