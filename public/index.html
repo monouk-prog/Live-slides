@@ -112,6 +112,21 @@ dialog#pin-modal input:focus{border-color:var(--blue)}
 @media(prefers-reduced-motion:reduce){
   .dot,.live-dot.active,.progress-fill,button{transition:none!important;animation:none!important}
 }
+
+main{position:relative}
+body.presenting main{padding-bottom:96px}
+.annot-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30;border-radius:12px}
+.annot-canvas.drawing{pointer-events:auto;cursor:crosshair;touch-action:none}
+.laser-dot{position:absolute;width:18px;height:18px;border-radius:50%;background:#dc2626;border:2.5px solid #fff;box-shadow:0 0 0 4px rgba(220,38,38,.32),0 2px 10px rgba(0,0,0,.35);transform:translate(-50%,-50%);pointer-events:none;z-index:35;opacity:0;transition:opacity .15s ease}
+.laser-dot.visible{opacity:1}
+.annot-toolbar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px);padding:6px 10px;background:var(--card);border:1.5px solid var(--border);border-radius:16px;box-shadow:0 10px 30px rgba(28,25,23,.2)}
+.annot-toolbar button{margin:0;min-height:34px;min-width:34px;padding:4px 9px;font-size:13px;font-weight:600;border-radius:9px;box-shadow:none;display:inline-flex;align-items:center;gap:4px;border:1.5px solid transparent;background:transparent;color:var(--ink)}
+.annot-toolbar button:hover:not(:disabled){background:var(--tint-accent);border-color:var(--border);color:var(--blue)}
+.annot-toolbar button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--active-ink)}
+.annot-sep{width:1px;height:22px;background:var(--border);margin:0 3px}
+.swatch{width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;padding:0!important;border-radius:50%!important;border:2px solid var(--border)!important;background:var(--swatch-color)!important}
+.swatch[aria-pressed=true]{border-color:var(--ink)!important;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--blue)!important;background:var(--swatch-color)!important}
+@media(prefers-reduced-motion:reduce){.laser-dot{transition:none!important}}
 </style></head><body><div class="progress-bar" aria-hidden="true"><div id="progress-fill" class="progress-fill"></div></div><main>
 <div class="live-shell" role="region" aria-label="Slide viewing mode">
   <div class="live-left">
@@ -166,7 +181,27 @@ dialog#pin-modal input:focus{border-color:var(--blue)}
 </div>
 <section id="q" aria-label="Quick check quiz"></section>
 <div class="deck-hint">Keyboard: ← / → change slide · 1–9 switch tabs (disabled for students in Live mode)</div>
+<canvas id="annot-canvas" class="annot-canvas" aria-hidden="true"></canvas>
+<div id="laser-dot" class="laser-dot" aria-hidden="true"></div>
 </main>
+<div id="annot-toolbar" class="annot-toolbar hidden" role="toolbar" aria-label="Lecturer annotation tools">
+  <button type="button" data-tool="cursor" aria-pressed="true" title="Interact with slide (Esc)">Cursor</button>
+  <button type="button" data-tool="pen" aria-pressed="false" title="Freehand pen">Pen</button>
+  <button type="button" data-tool="line" aria-pressed="false" title="Straight line">Line</button>
+  <button type="button" data-tool="arrow" aria-pressed="false" title="Arrow">Arrow</button>
+  <button type="button" data-tool="rect" aria-pressed="false" title="Rectangle">Rect</button>
+  <button type="button" data-tool="ellipse" aria-pressed="false" title="Circle / Ellipse">Circle</button>
+  <span class="annot-sep" aria-hidden="true"></span>
+  <button type="button" id="btn-laser" aria-pressed="true" title="Toggle live mouse pointer tracking">Laser</button>
+  <span class="annot-sep" aria-hidden="true"></span>
+  <button type="button" class="swatch" data-color="#dc2626" style="--swatch-color:#dc2626" aria-label="Red ink" aria-pressed="true"></button>
+  <button type="button" class="swatch" data-color="#c2410c" style="--swatch-color:#c2410c" aria-label="Amber ink" aria-pressed="false"></button>
+  <button type="button" class="swatch" data-color="#0f766e" style="--swatch-color:#0f766e" aria-label="Teal ink" aria-pressed="false"></button>
+  <button type="button" class="swatch" data-color="#2563eb" style="--swatch-color:#2563eb" aria-label="Blue ink" aria-pressed="false"></button>
+  <span class="annot-sep" aria-hidden="true"></span>
+  <button type="button" id="btn-annot-undo" title="Undo last annotation on this slide">Undo</button>
+  <button type="button" id="btn-annot-clear" title="Clear annotations on this slide">Clear</button>
+</div>
 <dialog id="pin-modal" aria-labelledby="pin-title">
   <form id="pin-form" method="dialog">
     <h2 id="pin-title">Lecturer Login</h2>
@@ -1481,6 +1516,35 @@ function connectWs() {
         if (mode === "live") applySlide(liveSlide);
       }
       updateControlsUI();
+    } else if (msg.type === "annotations_sync") {
+      if (typeof msg.slide === "number") {
+        slideAnnotations[String(msg.slide)] = Array.isArray(msg.items) ? msg.items : [];
+        if (msg.slide === i) {
+          remotePreview = null;
+          renderAnnotations();
+        }
+      }
+    } else if (msg.type === "draw_preview") {
+      if (msg.slide === i && msg.item) {
+        remotePreview = msg.item;
+        renderAnnotations();
+      }
+    } else if (msg.type === "draw_add") {
+      if (typeof msg.slide === "number" && msg.item) {
+        const key = String(msg.slide);
+        if (!Array.isArray(slideAnnotations[key])) slideAnnotations[key] = [];
+        slideAnnotations[key].push(msg.item);
+        if (msg.slide === i) {
+          remotePreview = null;
+          renderAnnotations();
+        }
+      }
+    } else if (msg.type === "pointer") {
+      if (msg.slide === i && msg.active) {
+        showLaser(msg.x, msg.y);
+      } else {
+        hideLaser();
+      }
     }
   };
 
@@ -1755,6 +1819,278 @@ addEventListener("keydown", e => {
     if (tabs[idx]) tabs[idx].click();
   }
 });
+
+
+// ==================== LECTURER ANNOTATION TOOLBAR & LIVE POINTER ====================
+const mainEl = document.querySelector("main");
+const annotCanvas = $("annot-canvas");
+const annotCtx = annotCanvas.getContext("2d");
+const laserDot = $("laser-dot");
+const annotToolbar = $("annot-toolbar");
+
+const slideAnnotations = {};
+let activeTool = "cursor"; // cursor | pen | line | arrow | rect | ellipse
+let activeColor = "#dc2626";
+let activeWidth = 3.5;
+let laserEnabled = true;
+let localDraft = null;
+let remotePreview = null;
+let isDrawing = false;
+let lastPointerSent = 0;
+let lastPreviewSent = 0;
+let laserHideTimer = null;
+
+function isPresenting() {
+  return mode === "live" && role === "lecturer";
+}
+
+function resizeAnnotCanvas() {
+  const rect = mainEl.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(rect.width));
+  const h = Math.max(1, Math.round(rect.height));
+  if (annotCanvas.width !== Math.round(w * dpr) || annotCanvas.height !== Math.round(h * dpr)) {
+    annotCanvas.width = Math.round(w * dpr);
+    annotCanvas.height = Math.round(h * dpr);
+  }
+  annotCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  renderAnnotations();
+}
+
+function drawItem(ctx, item, w, h) {
+  if (!item) return;
+  ctx.save();
+  ctx.strokeStyle = item.color || "#dc2626";
+  ctx.fillStyle = item.color || "#dc2626";
+  ctx.lineWidth = item.width || 3.5;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (item.kind === "pen" && Array.isArray(item.points) && item.points.length) {
+    ctx.beginPath();
+    ctx.moveTo(item.points[0][0] * w, item.points[0][1] * h);
+    if (item.points.length === 1) {
+      ctx.lineTo(item.points[0][0] * w + 0.1, item.points[0][1] * h + 0.1);
+    } else {
+      for (let k = 1; k < item.points.length; k++) {
+        ctx.lineTo(item.points[k][0] * w, item.points[k][1] * h);
+      }
+    }
+    ctx.stroke();
+  } else if (item.kind === "line") {
+    ctx.beginPath();
+    ctx.moveTo(item.x1 * w, item.y1 * h);
+    ctx.lineTo(item.x2 * w, item.y2 * h);
+    ctx.stroke();
+  } else if (item.kind === "arrow") {
+    const x1 = item.x1 * w, y1 = item.y1 * h;
+    const x2 = item.x2 * w, y2 = item.y2 * h;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    const head = Math.max(12, (item.width || 3.5) * 4);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+  } else if (item.kind === "rect") {
+    ctx.strokeRect(item.x1 * w, item.y1 * h, (item.x2 - item.x1) * w, (item.y2 - item.y1) * h);
+  } else if (item.kind === "ellipse") {
+    const cx = ((item.x1 + item.x2) / 2) * w;
+    const cy = ((item.y1 + item.y2) / 2) * h;
+    const rx = Math.abs(item.x2 - item.x1) * w / 2;
+    const ry = Math.abs(item.y2 - item.y1) * h / 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function renderAnnotations() {
+  const rect = mainEl.getBoundingClientRect();
+  const w = rect.width, h = rect.height;
+  annotCtx.clearRect(0, 0, w, h);
+  if (mode !== "live") return;
+  const list = slideAnnotations[String(i)] || [];
+  for (const item of list) drawItem(annotCtx, item, w, h);
+  if (remotePreview) drawItem(annotCtx, remotePreview, w, h);
+  if (localDraft) drawItem(annotCtx, localDraft, w, h);
+}
+
+function showLaser(x, y) {
+  if (mode !== "live") return;
+  laserDot.style.left = (x * 100) + "%";
+  laserDot.style.top = (y * 100) + "%";
+  laserDot.classList.add("visible");
+  if (laserHideTimer) clearTimeout(laserHideTimer);
+  laserHideTimer = setTimeout(hideLaser, 3000);
+}
+
+function hideLaser() {
+  if (laserHideTimer) { clearTimeout(laserHideTimer); laserHideTimer = null; }
+  laserDot.classList.remove("visible");
+}
+
+function setTool(tool) {
+  activeTool = tool;
+  annotToolbar.querySelectorAll("[data-tool]").forEach(btn => {
+    btn.setAttribute("aria-pressed", btn.dataset.tool === tool);
+  });
+  annotCanvas.classList.toggle("drawing", isPresenting() && tool !== "cursor");
+}
+
+function syncToolbarUI() {
+  const presenting = isPresenting();
+  annotToolbar.classList.toggle("hidden", !presenting);
+  document.body.classList.toggle("presenting", presenting);
+  if (!presenting) {
+    if (activeTool !== "cursor") setTool("cursor");
+    annotCanvas.classList.remove("drawing");
+  } else {
+    annotCanvas.classList.toggle("drawing", activeTool !== "cursor");
+  }
+  resizeAnnotCanvas();
+}
+
+function getNormPoint(e) {
+  const rect = mainEl.getBoundingClientRect();
+  const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+  const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+  return [Number(x.toFixed(4)), Number(y.toFixed(4))];
+}
+
+// Toolbar controls
+annotToolbar.querySelectorAll("[data-tool]").forEach(btn => {
+  btn.addEventListener("click", () => setTool(btn.dataset.tool));
+});
+
+annotToolbar.querySelectorAll("[data-color]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    activeColor = btn.dataset.color;
+    annotToolbar.querySelectorAll("[data-color]").forEach(s => {
+      s.setAttribute("aria-pressed", s === btn);
+    });
+  });
+});
+
+$("btn-laser").addEventListener("click", () => {
+  laserEnabled = !laserEnabled;
+  $("btn-laser").setAttribute("aria-pressed", laserEnabled);
+  if (!laserEnabled) {
+    hideLaser();
+    sendWs({ type: "pointer", slide: i, active: false });
+  }
+});
+
+$("btn-annot-undo").addEventListener("click", () => {
+  if (!isPresenting()) return;
+  sendWs({ type: "draw_undo", slide: i });
+});
+
+$("btn-annot-clear").addEventListener("click", () => {
+  if (!isPresenting()) return;
+  sendWs({ type: "draw_clear", slide: i });
+});
+
+// Live pointer tracking over <main>
+mainEl.addEventListener("pointermove", e => {
+  if (!isPresenting() || !laserEnabled) return;
+  const now = performance.now();
+  if (now - lastPointerSent < 33) return;
+  lastPointerSent = now;
+  const [x, y] = getNormPoint(e);
+  sendWs({ type: "pointer", slide: i, x, y, active: true });
+});
+
+mainEl.addEventListener("pointerleave", () => {
+  if (!isPresenting() || !laserEnabled) return;
+  sendWs({ type: "pointer", slide: i, active: false });
+});
+
+// Drawing events on canvas
+annotCanvas.addEventListener("pointerdown", e => {
+  if (!isPresenting() || activeTool === "cursor") return;
+  e.preventDefault();
+  annotCanvas.setPointerCapture(e.pointerId);
+  isDrawing = true;
+  const [x, y] = getNormPoint(e);
+  const id = "a-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+  if (activeTool === "pen") {
+    localDraft = { id, kind: "pen", color: activeColor, width: activeWidth, points: [[x, y]] };
+  } else {
+    localDraft = { id, kind: activeTool, color: activeColor, width: activeWidth, x1: x, y1: y, x2: x, y2: y };
+  }
+  renderAnnotations();
+});
+
+annotCanvas.addEventListener("pointermove", e => {
+  if (!isDrawing || !localDraft) return;
+  e.preventDefault();
+  const [x, y] = getNormPoint(e);
+  if (localDraft.kind === "pen") {
+    const pts = localDraft.points;
+    const last = pts[pts.length - 1];
+    if (!last || Math.hypot(x - last[0], y - last[1]) > 0.0025) {
+      pts.push([x, y]);
+    }
+  } else {
+    localDraft.x2 = x;
+    localDraft.y2 = y;
+  }
+  renderAnnotations();
+  const now = performance.now();
+  if (now - lastPreviewSent >= 40) {
+    lastPreviewSent = now;
+    sendWs({ type: "draw_preview", slide: i, item: localDraft });
+  }
+});
+
+function finishStroke() {
+  if (!isDrawing || !localDraft) return;
+  isDrawing = false;
+  const finished = localDraft;
+  localDraft = null;
+  const key = String(i);
+  if (!Array.isArray(slideAnnotations[key])) slideAnnotations[key] = [];
+  slideAnnotations[key].push(finished);
+  renderAnnotations();
+  sendWs({ type: "draw_add", slide: i, item: finished });
+}
+
+annotCanvas.addEventListener("pointerup", finishStroke);
+annotCanvas.addEventListener("pointercancel", finishStroke);
+
+addEventListener("keydown", e => {
+  if (e.key === "Escape" && isPresenting() && activeTool !== "cursor" && !pinModal.open) {
+    setTool("cursor");
+  }
+});
+
+// Hook toolbar sync into updateControlsUI and ResizeObserver
+const _origUpdateControlsUI = updateControlsUI;
+updateControlsUI = function() {
+  _origUpdateControlsUI();
+  syncToolbarUI();
+};
+
+const _origSyncHash = syncHash;
+syncHash = function() {
+  remotePreview = null;
+  localDraft = null;
+  hideLaser();
+  _origSyncHash();
+  requestAnimationFrame(resizeAnnotCanvas);
+};
+
+if (window.ResizeObserver) {
+  new ResizeObserver(() => resizeAnnotCanvas()).observe(mainEl);
+}
+window.addEventListener("resize", resizeAnnotCanvas);
 
 show();
 startStatusPolling();

@@ -3,6 +3,45 @@ import { DurableObject } from "cloudflare:workers";
 const MAX_PIN_ATTEMPTS = 5;
 const LOCKOUT_MS = 5 * 60 * 1000;
 const MAX_SLIDE_INDEX = 999;
+const MAX_ANNOTATIONS_PER_SLIDE = 250;
+const MAX_PEN_POINTS = 1500;
+const VALID_KINDS = new Set(["pen", "line", "arrow", "rect", "ellipse"]);
+
+function clamp01(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(1, v));
+}
+
+function sanitizeAnnotation(raw) {
+  if (!raw || typeof raw !== "object" || !VALID_KINDS.has(raw.kind)) return null;
+  const color = typeof raw.color === "string" && /^#[0-9a-fA-F]{3,8}$/.test(raw.color)
+    ? raw.color
+    : "#dc2626";
+  const width = Number.isFinite(Number(raw.width))
+    ? Math.max(1, Math.min(16, Number(raw.width)))
+    : 3;
+  const id = typeof raw.id === "string" ? raw.id.slice(0, 64) : crypto.randomUUID();
+  if (raw.kind === "pen") {
+    if (!Array.isArray(raw.points) || raw.points.length < 1) return null;
+    const points = raw.points
+      .slice(0, MAX_PEN_POINTS)
+      .filter(p => Array.isArray(p) && p.length >= 2)
+      .map(p => [clamp01(p[0]), clamp01(p[1])]);
+    if (!points.length) return null;
+    return { id, kind: "pen", color, width, points };
+  }
+  return {
+    id,
+    kind: raw.kind,
+    color,
+    width,
+    x1: clamp01(raw.x1),
+    y1: clamp01(raw.y1),
+    x2: clamp01(raw.x2),
+    y2: clamp01(raw.y2),
+  };
+}
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -51,6 +90,28 @@ export class LiveSession extends DurableObject {
 
   async getLecturerToken() {
     return (await this.ctx.storage.get("lecturerToken")) || null;
+  }
+
+  async getAllAnnotations() {
+    return (await this.ctx.storage.get("annotations")) || {};
+  }
+
+  async getSlideAnnotations(slide) {
+    const all = await this.getAllAnnotations();
+    const list = all[String(slide)];
+    return Array.isArray(list) ? list : [];
+  }
+
+  broadcast(payload, excludeWs = null) {
+    const msg = JSON.stringify(payload);
+    for (const ws of this.ctx.getWebSockets()) {
+      if (excludeWs && ws === excludeWs) continue;
+      try {
+        ws.send(msg);
+      } catch {
+        // Socket may already be closing.
+      }
+    }
   }
 
   getRoomStats(activeToken) {
@@ -111,12 +172,14 @@ export class LiveSession extends DurableObject {
       });
 
       const slide = await this.getSlide();
+      const items = await this.getSlideAnnotations(slide);
       sendSafe(server, {
         type: "role",
         role: isLecturer ? "lecturer" : "student",
         slide,
         tokenInvalid: Boolean(providedToken && !isLecturer),
       });
+      sendSafe(server, { type: "annotations_sync", slide, items });
 
       await this.broadcastState();
       return new Response(null, { status: 101, webSocket: client });
@@ -315,7 +378,89 @@ export class LiveSession extends DurableObject {
       }
       await this.ctx.storage.put("slide", next);
       await this.broadcastState();
+      const items = await this.getSlideAnnotations(next);
+      this.broadcast({ type: "annotations_sync", slide: next, items });
+      this.broadcast({ type: "pointer", slide: next, active: false });
       return;
+    }
+
+    if (
+      data.type === "pointer" ||
+      data.type === "draw_preview" ||
+      data.type === "draw_add" ||
+      data.type === "draw_undo" ||
+      data.type === "draw_clear"
+    ) {
+      const activeToken = await this.getLecturerToken();
+      if (
+        att.role !== "lecturer" ||
+        !activeToken ||
+        !att.token ||
+        !(await safeEqual(att.token, activeToken))
+      ) {
+        return;
+      }
+      const slide = Number.isInteger(Number(data.slide))
+        ? Math.max(0, Math.min(MAX_SLIDE_INDEX, Number(data.slide)))
+        : await this.getSlide();
+
+      if (data.type === "pointer") {
+        this.broadcast(
+          {
+            type: "pointer",
+            slide,
+            x: clamp01(data.x),
+            y: clamp01(data.y),
+            active: Boolean(data.active),
+          },
+          ws
+        );
+        return;
+      }
+
+      if (data.type === "draw_preview") {
+        const item = sanitizeAnnotation(data.item);
+        if (!item) return;
+        this.broadcast({ type: "draw_preview", slide, item }, ws);
+        return;
+      }
+
+      if (data.type === "draw_add") {
+        const item = sanitizeAnnotation(data.item);
+        if (!item) return;
+        const all = await this.getAllAnnotations();
+        const key = String(slide);
+        const list = Array.isArray(all[key]) ? all[key] : [];
+        list.push(item);
+        if (list.length > MAX_ANNOTATIONS_PER_SLIDE) {
+          list.splice(0, list.length - MAX_ANNOTATIONS_PER_SLIDE);
+        }
+        all[key] = list;
+        await this.ctx.storage.put("annotations", all);
+        this.broadcast({ type: "draw_add", slide, item }, ws);
+        return;
+      }
+
+      if (data.type === "draw_undo") {
+        const all = await this.getAllAnnotations();
+        const key = String(slide);
+        const list = Array.isArray(all[key]) ? all[key] : [];
+        if (list.length) {
+          list.pop();
+          all[key] = list;
+          await this.ctx.storage.put("annotations", all);
+        }
+        this.broadcast({ type: "annotations_sync", slide, items: list });
+        return;
+      }
+
+      if (data.type === "draw_clear") {
+        const all = await this.getAllAnnotations();
+        all[String(slide)] = [];
+        await this.ctx.storage.put("annotations", all);
+        this.broadcast({ type: "annotations_sync", slide, items: [] });
+        return;
+      }
     }
 
     if (data.type === "logout") {
@@ -331,6 +476,7 @@ export class LiveSession extends DurableObject {
       const slide = await this.getSlide();
       ws.serializeAttachment({ role: "student", token: null });
       sendSafe(ws, { type: "role", role: "student", slide });
+      this.broadcast({ type: "pointer", slide, active: false });
       await this.broadcastState();
     }
   }
