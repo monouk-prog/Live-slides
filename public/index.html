@@ -117,8 +117,10 @@ main{position:relative}
 body.presenting main{padding-bottom:96px}
 .annot-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30;border-radius:12px}
 .annot-canvas.drawing{pointer-events:auto;cursor:crosshair;touch-action:none}
-.laser-dot{position:absolute;width:18px;height:18px;border-radius:50%;background:#dc2626;border:2.5px solid #fff;box-shadow:0 0 0 4px rgba(220,38,38,.32),0 2px 10px rgba(0,0,0,.35);transform:translate(-50%,-50%);pointer-events:none;z-index:35;opacity:0;transition:opacity .15s ease}
+.laser-dot,.laser-trail-dot{position:absolute;top:0;left:0;border-radius:50%;pointer-events:none;will-change:transform,opacity;opacity:0}
+.laser-dot{width:18px;height:18px;margin:-9px 0 0 -9px;background:#dc2626;border:2.5px solid #fff;box-shadow:0 0 0 4px rgba(220,38,38,.32),0 2px 10px rgba(0,0,0,.35);z-index:36;transition:opacity .14s ease}
 .laser-dot.visible{opacity:1}
+.laser-trail-dot{width:12px;height:12px;margin:-6px 0 0 -6px;background:rgba(220,38,38,.55);z-index:35}
 .annot-toolbar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px);padding:6px 10px;background:var(--card);border:1.5px solid var(--border);border-radius:16px;box-shadow:0 10px 30px rgba(28,25,23,.2)}
 .annot-toolbar button{margin:0;min-height:34px;min-width:34px;padding:4px 9px;font-size:13px;font-weight:600;border-radius:9px;box-shadow:none;display:inline-flex;align-items:center;gap:4px;border:1.5px solid transparent;background:transparent;color:var(--ink)}
 .annot-toolbar button:hover:not(:disabled){background:var(--tint-accent);border-color:var(--border);color:var(--blue)}
@@ -182,6 +184,7 @@ body.presenting main{padding-bottom:96px}
 <section id="q" aria-label="Quick check quiz"></section>
 <div class="deck-hint">Keyboard: ← / → change slide · 1–9 switch tabs (disabled for students in Live mode)</div>
 <canvas id="annot-canvas" class="annot-canvas" aria-hidden="true"></canvas>
+<div id="laser-trail" aria-hidden="true"></div>
 <div id="laser-dot" class="laser-dot" aria-hidden="true"></div>
 </main>
 <div id="annot-toolbar" class="annot-toolbar hidden" role="toolbar" aria-label="Lecturer annotation tools">
@@ -1452,7 +1455,21 @@ function clearReconnect() {
   }
 }
 
+let rttPingTimer = null;
+function stopRttPing() {
+  if (rttPingTimer) { clearInterval(rttPingTimer); rttPingTimer = null; }
+}
+function startRttPing() {
+  stopRttPing();
+  sendWs({ type: "ping", t: performance.now() });
+  rttPingTimer = setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN && !document.hidden) {
+      sendWs({ type: "ping", t: performance.now() });
+    }
+  }, 5000);
+}
 function closeWs() {
+  stopRttPing();
   clearReconnect();
   wsConnected = false;
   if (ws) {
@@ -1477,6 +1494,7 @@ function connectWs() {
     if (ws !== socket) return;
     wsConnected = true;
     reconnectDelay = 1000;
+    startRttPing();
     updateControlsUI();
   };
 
@@ -1524,6 +1542,25 @@ function connectWs() {
           renderAnnotations();
         }
       }
+    } else if (msg.type === "pong" && typeof msg.t === "number") {
+      const rtt = Math.max(0, Math.round(performance.now() - msg.t));
+      const el = $("live-status-text");
+      if (el) el.title = "Connection RTT: " + rtt + " ms";
+    } else if (msg.type === "draw_delta") {
+      if (msg.slide === i && Array.isArray(msg.points) && msg.points.length) {
+        if (msg.reset || !remotePreview || remotePreview.kind !== "pen" || remotePreview.id !== msg.id) {
+          remotePreview = {
+            id: msg.id || "remote",
+            kind: "pen",
+            color: msg.color || "#dc2626",
+            width: msg.width || 3.5,
+            points: msg.points.slice(),
+          };
+        } else {
+          remotePreview.points.push(...msg.points);
+        }
+        renderAnnotations();
+      }
     } else if (msg.type === "draw_preview") {
       if (msg.slide === i && msg.item) {
         remotePreview = msg.item;
@@ -1538,6 +1575,12 @@ function connectWs() {
           remotePreview = null;
           renderAnnotations();
         }
+      }
+    } else if (msg.type === "p") {
+      if (msg.s === i && msg.a) {
+        showLaser(msg.x, msg.y);
+      } else {
+        hideLaser();
       }
     } else if (msg.type === "pointer") {
       if (msg.slide === i && msg.active) {
@@ -1838,6 +1881,7 @@ let remotePreview = null;
 let isDrawing = false;
 let lastPointerSent = 0;
 let lastPreviewSent = 0;
+let lastSentPointCount = 0;
 let laserHideTimer = null;
 
 function isPresenting() {
@@ -1922,18 +1966,91 @@ function renderAnnotations() {
   if (localDraft) drawItem(annotCtx, localDraft, w, h);
 }
 
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const laserTrailEl = $("laser-trail");
+const TRAIL_COUNT = 5;
+const trailDots = [];
+const trailPts = [];
+for (let tIdx = 0; tIdx < TRAIL_COUNT; tIdx++) {
+  const td = document.createElement("div");
+  td.className = "laser-trail-dot";
+  laserTrailEl.appendChild(td);
+  trailDots.push(td);
+  trailPts.push({ x: 0, y: 0 });
+}
+
+let laserActive = false;
+let laserTargetX = 0, laserTargetY = 0;
+let laserCurrX = 0, laserCurrY = 0;
+let laserRafId = null;
+
+function stepLaser() {
+  if (!laserActive || mode !== "live") {
+    laserRafId = null;
+    return;
+  }
+  const rect = mainEl.getBoundingClientRect();
+  const tx = laserTargetX * rect.width;
+  const ty = laserTargetY * rect.height;
+  if (reducedMotion.matches) {
+    laserCurrX = tx;
+    laserCurrY = ty;
+  } else {
+    // Crisp, low-latency exponential smoothing (zero extra buffer delay)
+    laserCurrX += (tx - laserCurrX) * 0.38;
+    laserCurrY += (ty - laserCurrY) * 0.38;
+  }
+  laserDot.style.transform = "translate3d(" + laserCurrX.toFixed(1) + "px," + laserCurrY.toFixed(1) + "px,0)";
+
+  // Shift subtle fading trail along previous positions
+  if (!reducedMotion.matches) {
+    for (let k = TRAIL_COUNT - 1; k > 0; k--) {
+      trailPts[k].x += (trailPts[k - 1].x - trailPts[k].x) * 0.52;
+      trailPts[k].y += (trailPts[k - 1].y - trailPts[k].y) * 0.52;
+    }
+    trailPts[0].x += (laserCurrX - trailPts[0].x) * 0.65;
+    trailPts[0].y += (laserCurrY - trailPts[0].y) * 0.65;
+    const speed = Math.hypot(tx - laserCurrX, ty - laserCurrY);
+    const trailGain = Math.min(1, speed / 18);
+    for (let k = 0; k < TRAIL_COUNT; k++) {
+      const scale = (1 - (k + 1) / (TRAIL_COUNT + 2)).toFixed(2);
+      const op = (trailGain * (1 - k / TRAIL_COUNT) * 0.45).toFixed(2);
+      trailDots[k].style.transform = "translate3d(" + trailPts[k].x.toFixed(1) + "px," + trailPts[k].y.toFixed(1) + "px,0) scale(" + scale + ")";
+      trailDots[k].style.opacity = op;
+    }
+  } else {
+    for (let k = 0; k < TRAIL_COUNT; k++) trailDots[k].style.opacity = "0";
+  }
+
+  laserRafId = requestAnimationFrame(stepLaser);
+}
+
 function showLaser(x, y) {
   if (mode !== "live") return;
-  laserDot.style.left = (x * 100) + "%";
-  laserDot.style.top = (y * 100) + "%";
-  laserDot.classList.add("visible");
+  const rect = mainEl.getBoundingClientRect();
+  laserTargetX = x;
+  laserTargetY = y;
+  if (!laserActive) {
+    laserCurrX = x * rect.width;
+    laserCurrY = y * rect.height;
+    for (let k = 0; k < TRAIL_COUNT; k++) {
+      trailPts[k].x = laserCurrX;
+      trailPts[k].y = laserCurrY;
+    }
+    laserActive = true;
+    laserDot.classList.add("visible");
+  }
+  if (!laserRafId) laserRafId = requestAnimationFrame(stepLaser);
   if (laserHideTimer) clearTimeout(laserHideTimer);
   laserHideTimer = setTimeout(hideLaser, 3000);
 }
 
 function hideLaser() {
   if (laserHideTimer) { clearTimeout(laserHideTimer); laserHideTimer = null; }
+  laserActive = false;
+  if (laserRafId) { cancelAnimationFrame(laserRafId); laserRafId = null; }
   laserDot.classList.remove("visible");
+  for (let k = 0; k < TRAIL_COUNT; k++) trailDots[k].style.opacity = "0";
 }
 
 function setTool(tool) {
@@ -1983,7 +2100,7 @@ $("btn-laser").addEventListener("click", () => {
   $("btn-laser").setAttribute("aria-pressed", laserEnabled);
   if (!laserEnabled) {
     hideLaser();
-    sendWs({ type: "pointer", slide: i, active: false });
+    sendWs({ type: "p", s: i, x: 0, y: 0, a: 0 });
   }
 });
 
@@ -2004,12 +2121,12 @@ mainEl.addEventListener("pointermove", e => {
   if (now - lastPointerSent < 33) return;
   lastPointerSent = now;
   const [x, y] = getNormPoint(e);
-  sendWs({ type: "pointer", slide: i, x, y, active: true });
+  sendWs({ type: "p", s: i, x, y, a: 1 });
 });
 
 mainEl.addEventListener("pointerleave", () => {
   if (!isPresenting() || !laserEnabled) return;
-  sendWs({ type: "pointer", slide: i, active: false });
+  sendWs({ type: "p", s: i, x: 0, y: 0, a: 0 });
 });
 
 // Drawing events on canvas
@@ -2020,8 +2137,11 @@ annotCanvas.addEventListener("pointerdown", e => {
   isDrawing = true;
   const [x, y] = getNormPoint(e);
   const id = "a-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+  lastSentPointCount = 0;
   if (activeTool === "pen") {
     localDraft = { id, kind: "pen", color: activeColor, width: activeWidth, points: [[x, y]] };
+    sendWs({ type: "draw_delta", slide: i, id, color: activeColor, width: activeWidth, reset: true, points: [[x, y]] });
+    lastSentPointCount = 1;
   } else {
     localDraft = { id, kind: activeTool, color: activeColor, width: activeWidth, x1: x, y1: y, x2: x, y2: y };
   }
@@ -2044,9 +2164,17 @@ annotCanvas.addEventListener("pointermove", e => {
   }
   renderAnnotations();
   const now = performance.now();
-  if (now - lastPreviewSent >= 40) {
+  if (now - lastPreviewSent >= 33) {
     lastPreviewSent = now;
-    sendWs({ type: "draw_preview", slide: i, item: localDraft });
+    if (localDraft.kind === "pen") {
+      if (localDraft.points.length > lastSentPointCount) {
+        const delta = localDraft.points.slice(lastSentPointCount);
+        lastSentPointCount = localDraft.points.length;
+        sendWs({ type: "draw_delta", slide: i, id: localDraft.id, color: localDraft.color, width: localDraft.width, reset: false, points: delta });
+      }
+    } else {
+      sendWs({ type: "draw_preview", slide: i, item: localDraft });
+    }
   }
 });
 

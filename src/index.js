@@ -81,6 +81,8 @@ export class LiveSession extends DurableObject {
     super(ctx, env);
     this.ctx = ctx;
     this.env = env;
+    this._tokenLoaded = false;
+    this._cachedToken = null;
   }
 
   async getSlide() {
@@ -89,7 +91,21 @@ export class LiveSession extends DurableObject {
   }
 
   async getLecturerToken() {
-    return (await this.ctx.storage.get("lecturerToken")) || null;
+    if (!this._tokenLoaded) {
+      this._cachedToken = (await this.ctx.storage.get("lecturerToken")) || null;
+      this._tokenLoaded = true;
+    }
+    return this._cachedToken;
+  }
+
+  async setLecturerToken(token) {
+    this._cachedToken = token || null;
+    this._tokenLoaded = true;
+    if (token) {
+      await this.ctx.storage.put("lecturerToken", token);
+    } else {
+      await this.ctx.storage.delete("lecturerToken");
+    }
   }
 
   async getAllAnnotations() {
@@ -271,7 +287,7 @@ export class LiveSession extends DurableObject {
       // Valid PIN: clear rate limit and issue a new lecturer token (taking over any previous session).
       await this.ctx.storage.delete(rlKey);
       const newToken = crypto.randomUUID();
-      await this.ctx.storage.put("lecturerToken", newToken);
+      await this.setLecturerToken(newToken);
 
       const slide = await this.getSlide();
       for (const ws of this.ctx.getWebSockets()) {
@@ -296,7 +312,7 @@ export class LiveSession extends DurableObject {
       const token = typeof body?.token === "string" ? body.token : "";
       const activeToken = await this.getLecturerToken();
       if (token && activeToken && (await safeEqual(token, activeToken))) {
-        await this.ctx.storage.delete("lecturerToken");
+        await this.setLecturerToken(null);
         const slide = await this.getSlide();
         for (const ws of this.ctx.getWebSockets()) {
           const att = ws.deserializeAttachment() || {};
@@ -324,7 +340,27 @@ export class LiveSession extends DurableObject {
     const att = ws.deserializeAttachment() || { role: "student", token: null };
 
     if (data.type === "ping") {
-      sendSafe(ws, { type: "pong" });
+      sendSafe(ws, { type: "pong", t: data.t });
+      return;
+    }
+
+    // Fast path for live pointer frames (compact "p" or full "pointer") — zero storage/crypto on cached token
+    if (data.type === "p" || data.type === "pointer") {
+      const activeToken = await this.getLecturerToken();
+      if (att.role !== "lecturer" || !activeToken || att.token !== activeToken) {
+        return;
+      }
+      const isCompact = data.type === "p";
+      const slide = Number.isInteger(Number(isCompact ? data.s : data.slide))
+        ? Math.max(0, Math.min(MAX_SLIDE_INDEX, Number(isCompact ? data.s : data.slide)))
+        : 0;
+      const active = Boolean(isCompact ? data.a : data.active);
+      this.broadcast(
+        isCompact
+          ? { type: "p", s: slide, x: clamp01(data.x), y: clamp01(data.y), a: active ? 1 : 0 }
+          : { type: "pointer", slide, x: clamp01(data.x), y: clamp01(data.y), active },
+        ws
+      );
       return;
     }
 
@@ -385,33 +421,42 @@ export class LiveSession extends DurableObject {
     }
 
     if (
-      data.type === "pointer" ||
+      data.type === "draw_delta" ||
       data.type === "draw_preview" ||
       data.type === "draw_add" ||
       data.type === "draw_undo" ||
       data.type === "draw_clear"
     ) {
       const activeToken = await this.getLecturerToken();
-      if (
-        att.role !== "lecturer" ||
-        !activeToken ||
-        !att.token ||
-        !(await safeEqual(att.token, activeToken))
-      ) {
+      if (att.role !== "lecturer" || !activeToken || att.token !== activeToken) {
         return;
       }
       const slide = Number.isInteger(Number(data.slide))
         ? Math.max(0, Math.min(MAX_SLIDE_INDEX, Number(data.slide)))
         : await this.getSlide();
 
-      if (data.type === "pointer") {
+      if (data.type === "draw_delta") {
+        if (!Array.isArray(data.points) || !data.points.length) return;
+        const color = typeof data.color === "string" && /^#[0-9a-fA-F]{3,8}$/.test(data.color)
+          ? data.color
+          : "#dc2626";
+        const width = Number.isFinite(Number(data.width))
+          ? Math.max(1, Math.min(16, Number(data.width)))
+          : 3.5;
+        const points = data.points
+          .slice(0, 64)
+          .filter(p => Array.isArray(p) && p.length >= 2)
+          .map(p => [clamp01(p[0]), clamp01(p[1])]);
+        if (!points.length) return;
         this.broadcast(
           {
-            type: "pointer",
+            type: "draw_delta",
             slide,
-            x: clamp01(data.x),
-            y: clamp01(data.y),
-            active: Boolean(data.active),
+            id: typeof data.id === "string" ? data.id.slice(0, 64) : "",
+            color,
+            width,
+            reset: Boolean(data.reset),
+            points,
           },
           ws
         );
@@ -471,7 +516,7 @@ export class LiveSession extends DurableObject {
         att.token &&
         (await safeEqual(att.token, activeToken))
       ) {
-        await this.ctx.storage.delete("lecturerToken");
+        await this.setLecturerToken(null);
       }
       const slide = await this.getSlide();
       ws.serializeAttachment({ role: "student", token: null });
