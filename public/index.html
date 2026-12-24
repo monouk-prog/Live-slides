@@ -3,75 +3,109 @@
 <title>ROS Basics — Complete Local Open-Source Slides</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{color-scheme:light;--bg:#eef0ff;--card:#fff;--ink:#171a3d;--muted:#4e5484;--blue:#4556ff;--dot:#e8890c;--code:#171a3d;--codeink:#e9ebff;--border:#d6dbff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1128;--card:#1b1e3f;--ink:#eceeff;--muted:#a9b0e0;--blue:#8d98ff;--code:#080a1a;--border:#2d3263}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f1128;--card:#1b1e3f;--ink:#eceeff;--muted:#a9b0e0;--blue:#8d98ff;--code:#080a1a;--border:#2d3263}
+:root{
+  color-scheme:light;
+  --bg:#eef0ff;--card:#fff;--ink:#171a3d;--muted:#4e5484;--blue:#4556ff;
+  --dot:#e8890c;--dot-text:#b45309;--err:#b91c1c;--fatal:#991b1b;
+  --code:#171a3d;--codeink:#e9ebff;--border:#d6dbff;--active-ink:#fff;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    color-scheme:dark;
+    --bg:#0f1128;--card:#1b1e3f;--ink:#eceeff;--muted:#a9b0e0;--blue:#8d98ff;
+    --dot:#e8890c;--dot-text:#f59e0b;--err:#ff8a8a;--fatal:#f87171;
+    --code:#080a1a;--border:#2d3263;--active-ink:#0f1128
+  }
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#0f1128;--card:#1b1e3f;--ink:#eceeff;--muted:#a9b0e0;--blue:#8d98ff;
+  --dot:#e8890c;--dot-text:#f59e0b;--err:#ff8a8a;--fatal:#f87171;
+  --code:#080a1a;--border:#2d3263;--active-ink:#0f1128
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
-main{max-width:860px;margin:auto;padding:16px 16px 32px}
-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:16px 16px 36px}
+@media(min-width:900px){body{font-size:18px}}
+button,select,input{font:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .nav-mid{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
-select{font:inherit;font-size:14px;border:2px solid var(--blue);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 8px;max-width:290px;cursor:pointer}
-.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--blue);background:var(--card);border:1px solid var(--border);padding:3px 10px;border-radius:999px;margin:6px 0 2px}
-h1{margin:6px 0 8px;color:var(--blue);font-size:1.65rem;line-height:1.25}
-p{margin:0 0 14px}
-button{font:inherit;font-size:15px;border:2px solid var(--blue);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 12px;margin:3px;cursor:pointer;transition:background .15s,color .15s}
-button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
-button:disabled{opacity:.4;cursor:not-allowed}
-#tabs{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0 6px}
-pre{background:var(--code);color:var(--codeink);padding:14px 16px;border-radius:10px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:6px 0 14px;white-space:pre-wrap;word-break:break-word}
+select{font-size:14px;min-height:36px;border:2px solid var(--blue);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;max-width:340px;cursor:pointer}
+select:disabled{opacity:.48;cursor:not-allowed;border-style:dashed}
+.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--blue);background:var(--card);border:1px solid var(--border);padding:3px 10px;border-radius:999px;margin:6px 0 4px}
+h1{margin:6px 0 8px;color:var(--blue);font-size:1.7rem;line-height:1.25}
+p{margin:0 0 14px;max-width:75ch}
+button{font-size:15px;min-height:36px;min-width:36px;border:2px solid var(--blue);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 14px;margin:2px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+button:hover:not(:disabled){background:var(--bg)}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--blue);color:var(--active-ink);font-weight:700;box-shadow:inset 0 -3px 0 rgba(0,0,0,.22)}
+button:disabled{opacity:.48;cursor:not-allowed;border-style:dashed}
+#tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 6px}
+.code-wrap{position:relative;margin:6px 0 14px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--code)}
+.code-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.1);color:var(--codeink);font-size:13px}
+.code-bar .code-label{font-weight:600;opacity:.9}
+.copy-btn{min-height:30px;min-width:64px;font-size:13px;padding:2px 10px;margin:0;border:1.5px solid var(--codeink);background:transparent;color:var(--codeink);border-radius:6px}
+.copy-btn:hover:not(:disabled){background:rgba(255,255,255,.14)}
+pre{background:var(--code);color:var(--codeink);padding:14px 16px;overflow-x:auto;font:14.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+@media(min-width:900px){pre{font-size:16px}}
 .flow,.diagram{background:var(--card);padding:14px;border-radius:12px;margin:10px 0 14px;border:1px solid var(--border)}
 .diagram svg{width:100%;height:auto;display:block}
 .diagram-cap{font-size:13px;color:var(--muted);margin-top:6px;text-align:center}
 .ends{display:flex;justify-content:space-between;gap:8px;font-weight:700}
-.track{position:relative;height:26px;border-bottom:3px dashed var(--blue);margin:0 8px 8px}
+.track{position:relative;height:26px;border-bottom:3px dashed var(--blue);margin:0 8px 10px}
 .dot{position:absolute;top:14px;left:0;width:20px;height:20px;border-radius:50%;background:var(--dot);transition:left .7s}
-.flow-msg{margin-top:6px;font-size:15px}
+.flow-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flow-step{font-size:13px;color:var(--muted);font-weight:600}
+.flow-msg{margin-top:8px;font-size:15px;padding:8px 10px;border-radius:8px;background:var(--bg);color:var(--ink)}
 #q{margin-top:12px;padding:12px 14px;background:var(--card);border-radius:12px;border:1px solid var(--border)}
 #q:empty{display:none}
-#q p{margin:0 0 8px;font-weight:600}
-#q strong{display:inline-block;margin-left:8px;color:var(--blue)}
-
+#q p{margin:0 0 8px;font-weight:600;max-width:none}
+.q-feedback{margin-top:8px;font-size:15px;min-height:22px;color:var(--ink)}
+.q-feedback strong{color:var(--blue);margin-right:6px}
 .live-shell{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;background:var(--card);border:1px solid var(--border);border-radius:12px}
+.live-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mode-toggle{display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:2px;gap:2px}
-.mode-toggle button{margin:0;border:none;border-radius:999px;padding:5px 14px;font-size:14px;font-weight:600;background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
-.mode-toggle button[aria-pressed=true]{background:var(--blue);color:#fff}
-:root[data-theme=dark] .mode-toggle button[aria-pressed=true]{color:var(--bg)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .mode-toggle button[aria-pressed=true]{color:var(--bg)}}
+.mode-toggle button{margin:0;min-height:32px;border:none;border-radius:999px;padding:4px 14px;font-size:14px;font-weight:600;background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:6px;box-shadow:none}
+.mode-toggle button[aria-pressed=true]{background:var(--blue);color:var(--active-ink);box-shadow:none}
 .live-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;flex-shrink:0}
 .live-dot.active{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.2);animation:livePulse 2s ease-in-out infinite}
 .live-dot.waiting{background:var(--dot)}
-.live-dot.error{background:#d94646}
+.live-dot.error{background:var(--err)}
 @keyframes livePulse{0%,100%{opacity:1}50%{opacity:.55}}
 .live-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .live-status{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
-.live-role{font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--bg);color:var(--blue)}
-.live-btn{font-size:13px;padding:4px 10px;margin:0;border-width:1.5px}
-.live-banner{display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin-bottom:10px;border-radius:10px;font-size:14px;background:var(--card);border:1.5px solid var(--dot);color:var(--ink)}
+.live-role{font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--border);background:var(--bg);color:var(--blue)}
+.live-btn,.theme-btn{font-size:13px;min-height:32px;padding:4px 12px;margin:0;border-width:1.5px}
+.live-banner{display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin-bottom:10px;border-radius:10px;font-size:14px;background:var(--card);border:2px solid var(--dot-text);color:var(--ink)}
 .live-banner.show{display:flex}
-.live-banner button{margin:0;padding:2px 10px;font-size:13px}
-select:disabled{opacity:.5;cursor:not-allowed}
+.live-banner button{margin:0;min-height:32px;padding:2px 12px;font-size:13px}
 dialog#pin-modal{border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--ink);padding:20px 22px;max-width:340px;width:calc(100% - 32px);box-shadow:0 16px 40px rgba(0,0,0,.22)}
 dialog#pin-modal::backdrop{background:rgba(15,17,40,.55)}
 dialog#pin-modal h2{margin:0 0 6px;font-size:1.2rem;color:var(--blue)}
 dialog#pin-modal p{margin:0 0 12px;font-size:14px;color:var(--muted)}
-dialog#pin-modal input{width:100%;font:inherit;font-size:16px;padding:8px 12px;border:2px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);outline:none}
+dialog#pin-modal input{width:100%;min-height:40px;font-size:16px;padding:8px 12px;border:2px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--ink)}
 dialog#pin-modal input:focus{border-color:var(--blue)}
-.pin-err{color:#d94646;font-size:13px;min-height:18px;margin:8px 0 4px}
+.pin-err{color:var(--err);font-size:13px;font-weight:600;min-height:18px;margin:8px 0 4px}
 .pin-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
 .pin-actions button{margin:0;font-size:14px}
-.pin-actions button.primary{background:var(--blue);color:#fff}
-:root[data-theme=dark] .pin-actions button.primary{color:var(--bg)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pin-actions button.primary{color:var(--bg)}}
+.pin-actions button.primary{background:var(--blue);color:var(--active-ink);font-weight:700}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .hidden{display:none!important}
-
+.deck-hint{margin-top:16px;font-size:13px;color:var(--muted);text-align:center}
+@media(prefers-reduced-motion:reduce){
+  .dot,.live-dot.active,button{transition:none!important;animation:none!important}
+}
 </style></head><body><main>
 <div class="live-shell" role="region" aria-label="Slide viewing mode">
-  <div class="mode-toggle" role="group" aria-label="Viewing mode">
-    <button id="mode-slides" type="button" aria-pressed="true">Slides</button>
-    <button id="mode-live" type="button" aria-pressed="false">
-      <span id="toggle-live-dot" class="live-dot hidden" aria-hidden="true"></span>Live
-    </button>
+  <div class="live-left">
+    <div class="mode-toggle" role="group" aria-label="Viewing mode">
+      <button id="mode-slides" type="button" aria-pressed="true">Slides</button>
+      <button id="mode-live" type="button" aria-pressed="false">
+        <span id="toggle-live-dot" class="live-dot hidden" aria-hidden="true"></span>Live
+      </button>
+    </div>
+    <button id="btn-theme" type="button" class="theme-btn" aria-label="Toggle color theme">Theme</button>
   </div>
   <div id="live-controls" class="live-info hidden">
     <span class="live-status">
@@ -104,17 +138,24 @@ dialog#pin-modal input:focus{border-color:var(--blue)}
 <div id="badge" class="badge"></div>
 <h1 id="h"></h1>
 <p id="a"></p>
-<div id="d"></div>
-<div id="f"></div>
-<div id="tabs"></div>
-<pre id="c"></pre>
-<div id="q"></div>
+<section id="d" aria-label="Diagram"></section>
+<section id="f" aria-label="Message flow animation"></section>
+<div id="tabs" role="tablist" aria-label="Slide sections"></div>
+<div class="code-wrap">
+  <div class="code-bar">
+    <span id="code-label" class="code-label">Code / Notes</span>
+    <button id="btn-copy" type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code id="c"></code></pre>
+</div>
+<section id="q" aria-label="Quick check quiz"></section>
+<div class="deck-hint">Keyboard: ← / → change slide · 1–9 switch tabs (disabled for students in Live mode)</div>
 </main>
 <dialog id="pin-modal" aria-labelledby="pin-title">
   <form id="pin-form" method="dialog">
     <h2 id="pin-title">Lecturer Login</h2>
     <p>Enter the lecturer PIN to direct slides for everyone in the live session.</p>
-    <label for="pin-input" class="hidden">Lecturer PIN</label>
+    <label for="pin-input" class="sr-only">Lecturer PIN</label>
     <input id="pin-input" type="password" placeholder="Enter PIN" autocomplete="off" required>
     <div id="pin-error" class="pin-err" role="alert"></div>
     <div class="pin-actions">
@@ -131,10 +172,10 @@ const DIAGRAMS = {
     <rect x="275" y="14" width="210" height="48" rx="10" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
     <text x="380" y="35" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">ROS Master (roscore)</text>
     <text x="380" y="53" text-anchor="middle" fill="var(--muted)" font-size="12">Name Registry &amp; /rosout</text>
-    <rect x="545" y="14" width="190" height="48" rx="10" fill="none" stroke="var(--dot)" stroke-width="2.5"/>
+    <rect x="545" y="14" width="190" height="48" rx="10" fill="none" stroke="var(--dot-text)" stroke-width="2.5"/>
     <text x="640" y="35" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">Parameter Server</text>
     <text x="640" y="53" text-anchor="middle" fill="var(--muted)" font-size="12">Shared Key-Value Config</text>
-    <line x1="485" y1="38" x2="545" y2="38" stroke="var(--dot)" stroke-width="2" stroke-dasharray="5 4"/>
+    <line x1="485" y1="38" x2="545" y2="38" stroke="var(--dot-text)" stroke-width="2" stroke-dasharray="5 4"/>
     <rect x="14" y="120" width="212" height="52" rx="10" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
     <text x="120" y="143" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="13.5">Node A (Publisher / Client)</text>
     <text x="120" y="161" text-anchor="middle" fill="var(--muted)" font-size="12">Registers topic/service</text>
@@ -143,8 +184,8 @@ const DIAGRAMS = {
     <text x="640" y="161" text-anchor="middle" fill="var(--muted)" font-size="12">Queries Master Registry</text>
     <line x1="150" y1="120" x2="335" y2="62" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>
     <line x1="610" y1="120" x2="425" y2="62" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>
-    <line x1="226" y1="146" x2="534" y2="146" stroke="var(--dot)" stroke-width="3"/>
-    <text x="380" y="138" text-anchor="middle" fill="var(--dot)" font-weight="700" font-size="12">Direct Peer-to-Peer (TCPROS / UDPROS)</text>
+    <line x1="226" y1="146" x2="534" y2="146" stroke="var(--dot-text)" stroke-width="3"/>
+    <text x="380" y="138" text-anchor="middle" fill="var(--dot-text)" font-weight="700" font-size="12">Direct Peer-to-Peer (TCPROS / UDPROS)</text>
   </svg><div class="diagram-cap">Figure 1.2 (PDF p. 35) — ROS Core Architecture</div>`,
 
   squarePath: `<svg viewBox="0 0 760 175" role="img" aria-label="Figures 3.1 and 3.2 Square Trajectory">
@@ -152,7 +193,7 @@ const DIAGRAMS = {
     <circle cx="75" cy="144" r="9" fill="var(--dot)"/>
     <text x="135" y="162" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="13">Small Square (side &gt;= 1m, x2)</text>
     <text x="135" y="90" text-anchor="middle" fill="var(--muted)" font-size="12">90° turns</text>
-    <rect x="400" y="14" width="145" height="140" rx="8" fill="none" stroke="var(--dot)" stroke-width="3" stroke-dasharray="6 4"/>
+    <rect x="400" y="14" width="145" height="140" rx="8" fill="none" stroke="var(--dot-text)" stroke-width="3" stroke-dasharray="6 4"/>
     <circle cx="400" cy="154" r="9" fill="var(--blue)"/>
     <text x="472" y="170" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="13">Big Square (side &gt;= 2m, x1)</text>
     <text x="472" y="88" text-anchor="middle" fill="var(--muted)" font-size="12">Dynamic side param</text>
@@ -162,22 +203,26 @@ const DIAGRAMS = {
   </svg><div class="diagram-cap">Figures 3.1 &amp; 3.2 (PDF pp. 78–79) — Wheeled Robot Square Trajectory (Adapted to TurtleBot3)</div>`,
 
   actionInterface: `<svg viewBox="0 0 760 190" role="img" aria-label="Figure 4.2 Action 5-Topic Interface">
+    <defs>
+      <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--blue)"/></marker>
+      <marker id="arr-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--dot-text)"/></marker>
+    </defs>
     <rect x="25" y="34" width="185" height="122" rx="12" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
     <text x="117" y="88" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="15">Action Client</text>
     <text x="117" y="109" text-anchor="middle" fill="var(--muted)" font-size="12">SimpleActionClient</text>
     <rect x="550" y="34" width="185" height="122" rx="12" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
     <text x="642" y="88" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="15">Action Server</text>
     <text x="642" y="109" text-anchor="middle" fill="var(--muted)" font-size="12">SimpleActionServer</text>
-    <line x1="210" y1="48" x2="550" y2="48" stroke="var(--blue)" stroke-width="2.5"/>
-    <text x="380" y="42" text-anchor="middle" fill="var(--blue)" font-weight="700" font-size="12">/goal  --&gt;</text>
-    <line x1="210" y1="74" x2="550" y2="74" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>
-    <text x="380" y="68" text-anchor="middle" fill="var(--blue)" font-weight="700" font-size="12">/cancel  --&gt;</text>
-    <line x1="210" y1="102" x2="550" y2="102" stroke="var(--dot)" stroke-width="2"/>
-    <text x="380" y="96" text-anchor="middle" fill="var(--dot)" font-weight="700" font-size="12">&lt;--  /status</text>
-    <line x1="210" y1="128" x2="550" y2="128" stroke="var(--dot)" stroke-width="2.5"/>
-    <text x="380" y="122" text-anchor="middle" fill="var(--dot)" font-weight="700" font-size="12">&lt;--  /feedback (continuous)</text>
-    <line x1="210" y1="152" x2="550" y2="152" stroke="var(--dot)" stroke-width="2.5"/>
-    <text x="380" y="146" text-anchor="middle" fill="var(--dot)" font-weight="700" font-size="12">&lt;--  /result (once on completion)</text>
+    <line x1="210" y1="48" x2="544" y2="48" stroke="var(--blue)" stroke-width="2.5" marker-end="url(#arr-b)"/>
+    <text x="380" y="42" text-anchor="middle" fill="var(--blue)" font-weight="700" font-size="12">/goal</text>
+    <line x1="210" y1="74" x2="544" y2="74" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr-b)"/>
+    <text x="380" y="68" text-anchor="middle" fill="var(--blue)" font-weight="700" font-size="12">/cancel</text>
+    <line x1="550" y1="102" x2="216" y2="102" stroke="var(--dot-text)" stroke-width="2" marker-end="url(#arr-w)"/>
+    <text x="380" y="96" text-anchor="middle" fill="var(--dot-text)" font-weight="700" font-size="12">/status</text>
+    <line x1="550" y1="128" x2="216" y2="128" stroke="var(--dot-text)" stroke-width="2.5" marker-end="url(#arr-w)"/>
+    <text x="380" y="122" text-anchor="middle" fill="var(--dot-text)" font-weight="700" font-size="12">/feedback (continuous)</text>
+    <line x1="550" y1="152" x2="216" y2="152" stroke="var(--dot-text)" stroke-width="2.5" marker-end="url(#arr-w)"/>
+    <text x="380" y="146" text-anchor="middle" fill="var(--dot-text)" font-weight="700" font-size="12">/result (once on completion)</text>
   </svg><div class="diagram-cap">Figure 4.2 (PDF p. 92) — Action Interface 5-Topic Communication</div>`,
 
   logLevels: `<svg viewBox="0 0 760 115" role="img" aria-label="Figure 5.1 ROS LOG Levels">
@@ -187,13 +232,13 @@ const DIAGRAMS = {
     <rect x="165" y="22" width="130" height="58" rx="8" fill="none" stroke="var(--blue)" stroke-width="2"/>
     <text x="230" y="47" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">2. INFO</text>
     <text x="230" y="67" text-anchor="middle" fill="var(--muted)" font-size="12">loginfo()</text>
-    <rect x="315" y="22" width="130" height="58" rx="8" fill="none" stroke="var(--dot)" stroke-width="2.5"/>
+    <rect x="315" y="22" width="130" height="58" rx="8" fill="none" stroke="var(--dot-text)" stroke-width="2.5"/>
     <text x="380" y="47" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">3. WARN</text>
     <text x="380" y="67" text-anchor="middle" fill="var(--muted)" font-size="12">logwarn()</text>
-    <rect x="465" y="22" width="130" height="58" rx="8" fill="none" stroke="#d94646" stroke-width="2.5"/>
+    <rect x="465" y="22" width="130" height="58" rx="8" fill="none" stroke="var(--err)" stroke-width="2.5"/>
     <text x="530" y="47" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">4. ERROR</text>
     <text x="530" y="67" text-anchor="middle" fill="var(--muted)" font-size="12">logerr()</text>
-    <rect x="615" y="22" width="130" height="58" rx="8" fill="none" stroke="#a61c1c" stroke-width="3"/>
+    <rect x="615" y="22" width="130" height="58" rx="8" fill="none" stroke="var(--fatal)" stroke-width="3"/>
     <text x="680" y="47" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="14">5. FATAL</text>
     <text x="680" y="67" text-anchor="middle" fill="var(--muted)" font-size="12">logfatal()</text>
     <text x="380" y="102" text-anchor="middle" fill="var(--muted)" font-size="12">Increasing Severity  ---&gt;  Filter live in rqt_console</text>
@@ -239,7 +284,7 @@ roscore               # Start manually in Terminal 1 when using rosrun
 env | grep ROS
 # Key variables: ROS_MASTER_URI, ROS_PACKAGE_PATH, ROS_DISTRO`
   },
-  q: ["Which command starts the ROS Master automatically if it is not already running?", ["roslaunch", "rosrun"], 0]
+  q: ["Which command starts the ROS Master automatically if it is not already running?", ["roslaunch", "rosrun"], 0, "roslaunch starts roscore if missing; rosrun expects an active roscore."]
 },
 
 {
@@ -346,7 +391,7 @@ Verify three things in order:
 2. The script has executable permission (chmod +x).
 3. pkg and type in the .launch file match your package and script filename exactly.`
   },
-  q: ["roslaunch reports 'cannot launch node of type simple.py'. What should you check first?", ["chmod +x, sourced setup.bash, and exact filename", "Restarting Ubuntu"], 0]
+  q: ["roslaunch reports 'cannot launch node of type simple.py'. What should you check first?", ["chmod +x, sourced setup.bash, and exact filename", "Restarting Ubuntu"], 0, "ROS locates Python nodes using the sourced workspace path, execute bit, and exact filename."]
 },
 
 // ==================== UNIT 2: ROS TOPICS ====================
@@ -385,7 +430,7 @@ rospy.spin()   # Keeps node alive waiting for incoming messages`,
 3. Uncomment add_message_files() and generate_messages() in CMakeLists.txt.
 4. Run catkin_make and source ~/catkin_ws/devel/setup.bash in every terminal.`
   },
-  q: ["If three nodes subscribe to /scan, which nodes receive each LaserScan message?", ["All three nodes", "Only the first node"], 0]
+  q: ["If three nodes subscribe to /scan, which nodes receive each LaserScan message?", ["All three nodes", "Only the first node"], 0, "Topics are many-to-many broadcasts so every active subscriber receives each published message."]
 },
 
 {
@@ -532,7 +577,7 @@ Task:
 [ ] TurtleBot3 drives forward autonomously in turtlebot3_world.launch.
 [ ] Robot turns smoothly away from walls and runs for 60s without colliding.`
   },
-  q: ["On TurtleBot3's 360-sample /scan array, what should you guard against before checking '< 1.0'?", ["inf and nan range values", "Negative timestamps"], 0]
+  q: ["On TurtleBot3's 360-sample /scan array, what should you guard against before checking '< 1.0'?", ["inf and nan range values", "Negative timestamps"], 0, "Out-of-range LiDAR beams often return inf or nan, which break naive threshold comparisons."]
 },
 
 // ==================== UNIT 3: ROS SERVICES ====================
@@ -572,7 +617,7 @@ add_service_files(
 # Then compile and source:
 cd ~/catkin_ws && catkin_make && source devel/setup.bash`
   },
-  q: ["Which task is the best fit for a ROS Service?", ["Spawning or deleting a model in Gazebo", "Streaming 30 FPS camera frames"], 0]
+  q: ["Which task is the best fit for a ROS Service?", ["Spawning or deleting a model in Gazebo", "Streaming 30 FPS camera frames"], 0, "Services fit discrete request/response calls; continuous sensor streams belong on topics."]
 },
 
 {
@@ -744,7 +789,7 @@ bool success         # True if completed cleanly`,
 [ ] Dimensions verified on the Gazebo grid or via /odom.
 [ ] Robot comes to a full stop after each call and returns success: True.`
   },
-  q: ["What happens to a Service Client while the server is still moving the robot?", ["It blocks until the server returns a Response", "It receives continuous feedback automatically"], 0]
+  q: ["What happens to a Service Client while the server is still moving the robot?", ["It blocks until the server returns a Response", "It receives continuous feedback automatically"], 0, "ROS services are synchronous; use an Action if you need continuous feedback or non-blocking waits."]
 },
 
 // ==================== UNIT 4: ROS ACTIONS ====================
@@ -793,7 +838,7 @@ int32 feedback_value
 # add_action_files(FILES Name.action)
 # generate_messages(DEPENDENCIES actionlib_msgs std_msgs)`
   },
-  q: ["When polling client.get_state(), which states mean the goal is still in progress?", ["PENDING (0) and ACTIVE (1)", "DONE (2) and ERROR (4)"], 0]
+  q: ["When polling client.get_state(), which states mean the goal is still in progress?", ["PENDING (0) and ACTIVE (1)", "DONE (2) and ERROR (4)"], 0, "States below 2 (PENDING or ACTIVE) mean the Action Server has not finished yet."]
 },
 
 {
@@ -968,7 +1013,7 @@ string feedback`,
 [ ] Sending "UP" ascends hector_quadrotor ~1 m and publishes "UP" feedback at 1 Hz.
 [ ] Sending "DOWN" descends hector_quadrotor ~1 m and publishes "DOWN" feedback at 1 Hz.`
   },
-  q: ["Which topic lets a client stop a running Action Server goal before completion?", ["/cancel", "/status"], 0]
+  q: ["Which topic lets a client stop a running Action Server goal before completion?", ["/cancel", "/status"], 0, "/cancel sends a preemption request to the server; /status only reports state."]
 },
 
 // ==================== UNIT 5: ROS DEBUGGING TOOLS ====================
@@ -1001,7 +1046,7 @@ rosbag play test.bag
 # Launch 3D visualizer locally:
 rosrun rviz rviz`
   },
-  q: ["Which tool records live ROS topics to disk so you can replay them later for offline debugging?", ["rosbag", "roswtf"], 0]
+  q: ["Which tool records live ROS topics to disk so you can replay them later for offline debugging?", ["rosbag", "roswtf"], 0, "rosbag records and replays topic streams; roswtf diagnoses environment and graph issues."]
 },
 
 {
@@ -1085,7 +1130,10 @@ sudo apt install python3-rosdep
 sudo rosdep init && rosdep update
 
 echo "source /opt/ros/noetic/setup.bash" >> ~/.bashrc
-source ~/.bashrc`,
+source ~/.bashrc
+
+# Note: apt-key is deprecated on newer Ubuntu releases; on Noetic (Python 3),
+# scripts using "#!/usr/bin/env python" may require python-is-python3 or python3.`,
     "Install Simulators": r`# 1. TurtleBot3 Gazebo Simulations (replaces Kobuki & BB-8):
 sudo apt install ros-noetic-turtlebot3 ros-noetic-turtlebot3-simulations
 echo "export TURTLEBOT3_MODEL=burger" >> ~/.bashrc
@@ -1115,7 +1163,7 @@ rosrun turtlesim turtle_teleop_key
 
 # Use arrow keys in Terminal 3 to drive the 2D turtle.`
   },
-  q: ["Which three commands verify a fresh local ROS installation in Example A.1?", ["roscore, turtlesim_node, and turtle_teleop_key", "catkin_make, roswtf, and rqt_plot"], 0]
+  q: ["Which three commands verify a fresh local ROS installation in Example A.1?", ["roscore, turtlesim_node, and turtle_teleop_key", "catkin_make, roswtf, and rqt_plot"], 0, "Running those three verifies the ROS Master, node execution, and live topic teleoperation."]
 },
 
 {
@@ -1138,7 +1186,7 @@ source ~/mynew_ws/devel/setup.bash --extend`,
 # Expected output starts with:
 # /home/<user>/mynew_ws/src:/home/<user>/catkin_ws/src:/opt/ros/<distro>/share`
   },
-  q: ["Which flag lets you overlay ~/mynew_ws on top of an already-sourced workspace?", ["--extend", "--force"], 0]
+  q: ["Which flag lets you overlay ~/mynew_ws on top of an already-sourced workspace?", ["--extend", "--force"], 0, "--extend appends the new workspace on top of ROS_PACKAGE_PATH instead of replacing it."]
 }
 ];
 
@@ -1151,12 +1199,20 @@ function el(tag, text, parent) {
   return e;
 }
 
-// Populate chapter/slide jump selector
+// Populate chapter/slide jump selector grouped by Unit / Appendix
+const groups = new Map();
 S.forEach((s, idx) => {
+  const groupName = s.u.split(" · ")[0];
+  if (!groups.has(groupName)) {
+    const og = document.createElement("optgroup");
+    og.label = groupName;
+    $("jump").appendChild(og);
+    groups.set(groupName, og);
+  }
   const opt = document.createElement("option");
   opt.value = idx;
-  opt.textContent = (idx + 1) + ". " + s.t;
-  $("jump").appendChild(opt);
+  opt.textContent = (idx + 1) + ". " + s.t.replace(/^Unit \d+:\s*|^Appendix \d+:\s*/, "");
+  groups.get(groupName).appendChild(opt);
 });
 
 
@@ -1189,44 +1245,71 @@ function show() {
     tr.className = "track";
     const d = el("div", "", tr);
     d.className = "dot";
-    const b = el("button", "Send next message", box);
+    const controls = el("div", "", box);
+    controls.className = "flow-controls";
+    const b = el("button", "Send next message", controls);
+    b.type = "button";
+    const reset = el("button", "Reset", controls);
+    reset.type = "button";
+    const stepLbl = el("span", "", controls);
+    stepLbl.className = "flow-step";
     const p = el("div", "", box);
     p.className = "flow-msg";
+    p.setAttribute("aria-live", "polite");
     let k = 0;
-    b.addEventListener("click", () => {
-      const m = steps[k % steps.length];
-      const back = k % steps.length > 0 && from === "Client";
+    const renderStep = (animate) => {
+      const idx = k % steps.length;
+      const back = idx > 0 && from === "Client";
+      stepLbl.textContent = "Step " + (idx + 1) + " of " + steps.length;
+      p.textContent = steps[idx];
+      if (!animate) {
+        d.style.transition = "none";
+        d.style.left = back ? "calc(100% - 20px)" : "0";
+        return;
+      }
       d.style.transition = "none";
       d.style.left = back ? "calc(100% - 20px)" : "0";
       d.offsetWidth;
       d.style.transition = "";
       d.style.left = back ? "0" : "calc(100% - 20px)";
-      p.textContent = m;
-      k++;
-    });
+    };
+    b.addEventListener("click", () => { k = (k + 1) % steps.length; renderStep(true); });
+    reset.addEventListener("click", () => { k = 0; renderStep(false); });
+    renderStep(false);
   }
 
   Object.keys(s.tabs).forEach((k, j) => {
     const b = el("button", k, $("tabs"));
+    b.type = "button";
+    b.setAttribute("role", "tab");
     const pick = () => {
-      [...$("tabs").children].forEach(c => c.setAttribute("aria-pressed", c === b));
+      [...$("tabs").children].forEach(c => c.setAttribute("aria-selected", c === b));
       $("c").textContent = s.tabs[k];
+      $("code-label").textContent = k;
+      $("btn-copy").textContent = "Copy";
     };
     b.addEventListener("click", pick);
     if (!j) pick();
   });
 
   if (s.q) {
-    const [text, opts, right] = s.q;
+    const [text, opts, right, why] = s.q;
     el("p", "Quick check: " + text, $("q"));
-    const out = document.createElement("strong");
+    const fb = el("div", "", $("q"));
+    fb.className = "q-feedback";
+    fb.setAttribute("aria-live", "polite");
     opts.forEach((o, j) => {
       const btn = el("button", o, $("q"));
+      btn.type = "button";
       btn.addEventListener("click", () => {
-        out.textContent = j === right ? "Correct." : "Not quite, try the other one.";
+        fb.textContent = "";
+        const label = document.createElement("strong");
+        label.textContent = j === right ? "Correct." : "Not quite.";
+        fb.appendChild(label);
+        fb.appendChild(document.createTextNode(why || (j === right ? "" : " Try the other option.")));
       });
     });
-    $("q").appendChild(out);
+    $("q").appendChild(fb);
   }
   scrollTo(0, 0);
 }
@@ -1575,6 +1658,76 @@ addEventListener("keydown", e => {
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && mode === "slides") pollStatus();
+});
+
+// Copy code block handler
+$("btn-copy").addEventListener("click", async () => {
+  const txt = $("c").textContent;
+  try {
+    await navigator.clipboard.writeText(txt);
+    $("btn-copy").textContent = "Copied";
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); $("btn-copy").textContent = "Copied"; } catch { $("btn-copy").textContent = "Failed"; }
+    ta.remove();
+  }
+  setTimeout(() => { $("btn-copy").textContent = "Copy"; }, 1600);
+});
+
+// Theme toggle (persisted in localStorage)
+const THEME_KEY = "ros_slide_theme";
+function applyTheme(t) {
+  if (t === "light" || t === "dark") {
+    document.documentElement.setAttribute("data-theme", t);
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
+  const active = document.documentElement.getAttribute("data-theme") ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  $("btn-theme").textContent = active === "dark" ? "Light" : "Dark";
+}
+$("btn-theme").addEventListener("click", () => {
+  const current = document.documentElement.getAttribute("data-theme") ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const next = current === "dark" ? "light" : "dark";
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme(next);
+});
+applyTheme(localStorage.getItem(THEME_KEY));
+
+// URL hash persistence (#slide-N) in Slides mode
+function syncHash() {
+  if (mode !== "slides") return;
+  const target = "#slide-" + (i + 1);
+  if (location.hash !== target) {
+    history.replaceState(null, "", target);
+  }
+}
+const _origShowHash = show;
+show = function() {
+  _origShowHash();
+  syncHash();
+};
+const hashMatch = location.hash.match(/^#slide-(\d+)$/);
+if (hashMatch) {
+  const n = Number(hashMatch[1]) - 1;
+  if (n >= 0 && n < S.length) i = n;
+}
+
+// 1-9 keyboard shortcuts to switch tabs
+addEventListener("keydown", e => {
+  if (pinModal.open) return;
+  const tag = document.activeElement ? document.activeElement.tagName : "";
+  if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key >= "1" && e.key <= "9") {
+    const idx = Number(e.key) - 1;
+    const tabs = $("tabs").children;
+    if (tabs[idx]) tabs[idx].click();
+  }
 });
 
 show();
