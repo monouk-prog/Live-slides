@@ -57,7 +57,9 @@ button:disabled{opacity:.48;cursor:not-allowed;border-style:dashed;box-shadow:no
 #tabs button{margin:0;border:none;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;background:transparent;box-shadow:none;color:var(--muted);padding:8px 14px;font-weight:500}
 #tabs button:hover:not(:disabled){color:var(--ink);background:var(--tint-accent);border-bottom-color:var(--border)}
 #tabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue);background:var(--tint-accent);font-weight:700}
-.code-wrap{position:relative;margin:0 0 18px;border-radius:0 0 14px 14px;overflow:hidden;border-top:2px solid var(--blue);background:var(--code);box-shadow:var(--shadow)}
+.code-boxes{display:flex;flex-direction:column;gap:14px;margin:0 0 18px}
+.code-wrap{position:relative;margin:0;border-radius:12px;overflow:hidden;border-top:2px solid var(--blue);background:var(--code);box-shadow:var(--shadow)}
+.code-wrap:first-child{border-radius:0 0 12px 12px}
 .code-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.09);color:var(--codeink);font-size:13px}
 .code-bar .code-label{font-weight:600;opacity:.88;letter-spacing:.01em}
 .copy-btn{min-height:30px;min-width:64px;font-size:13px;padding:2px 11px;margin:0;border:1px solid rgba(245,240,232,.45);background:transparent;color:var(--codeink);border-radius:7px;box-shadow:none}
@@ -174,13 +176,7 @@ body.presenting main{padding-bottom:96px}
 <section id="d" aria-label="Diagram"></section>
 <section id="f" aria-label="Message flow animation"></section>
 <div id="tabs" role="tablist" aria-label="Slide sections"></div>
-<div class="code-wrap">
-  <div class="code-bar">
-    <span id="code-label" class="code-label">Code / Notes</span>
-    <button id="btn-copy" type="button" class="copy-btn" aria-live="polite">Copy</button>
-  </div>
-  <pre><code id="c"></code></pre>
-</div>
+<div id="code-boxes" class="code-boxes" role="region" aria-label="Code and commands"></div>
 <section id="q" aria-label="Quick check quiz"></section>
 <div class="deck-hint">Keyboard: ← / → change slide · 1–9 switch tabs (disabled for students in Live mode)</div>
 <canvas id="annot-canvas" class="annot-canvas" aria-hidden="true"></canvas>
@@ -1244,6 +1240,251 @@ source ~/mynew_ws/devel/setup.bash --extend`,
 }
 ];
 
+const CODE_SPLITS = {
+  "1:Ex 1.1 Teleop": [
+    {
+      label: "Terminal 1 — Launch TurtleBot3 Gazebo",
+      code: r`export TURTLEBOT3_MODEL=burger
+roslaunch turtlebot3_gazebo turtlebot3_empty_world.launch`
+    },
+    {
+      label: "Terminal 2 — Keyboard Teleoperation",
+      code: r`export TURTLEBOT3_MODEL=burger
+roslaunch turtlebot3_teleop turtlebot3_teleop_key.launch`
+    }
+  ],
+  "1:Ex 1.4 simple.py": [
+    {
+      label: "File: ~/catkin_ws/src/my_package/src/simple.py",
+      code: r`#!/usr/bin/env python
+import rospy
+
+rospy.init_node("ObiWan")
+print("Help me Obi-Wan Kenobi, you're my only hope")`
+    },
+    {
+      label: "File: ~/catkin_ws/src/my_package/launch/my_package_launch_file.launch",
+      code: r`<launch>
+  <node pkg="my_package" type="simple.py" name="ObiWan" output="screen" />
+</launch>`
+    },
+    {
+      label: "Terminal — Make executable & run",
+      code: r`chmod +x ~/catkin_ws/src/my_package/src/simple.py
+roslaunch my_package my_package_launch_file.launch`
+    }
+  ],
+  "2:Ex 1.7 rosparam": [
+    { label: "Terminal 1 — Start ROS Master", code: "roscore" },
+    { label: "Terminal 2 — Launch turtlesim", code: "rosrun turtlesim turtlesim_node" },
+    {
+      label: "Terminal 3 — Inspect & set parameter",
+      code: r`rosparam list
+rosparam get /turtlesim/background_r
+rosparam set /turtlesim/background_r 150`
+    }
+  ],
+  "2:Ex 1.8 roscore": [
+    { label: "Terminal 1 — Start ROS Master", code: "roscore" },
+    { label: "Terminal 2 — Verify active nodes (should show /rosout)", code: "rosnode list" }
+  ],
+  "5:Ex 2.2 [Pt 2] Age.msg": [
+    {
+      label: "File: msg/Age.msg",
+      code: r`float32 years
+float32 months
+float32 days`
+    },
+    {
+      label: "Terminal — Build & verify",
+      code: r`cd ~/catkin_ws && catkin_make
+source ~/catkin_ws/devel/setup.bash
+rosmsg show <your_pkg>/Age`
+    }
+  ],
+  "6:Sim Setup": [
+    {
+      label: "Terminal 1 — Launch TurtleBot3 Gazebo",
+      code: r`export TURTLEBOT3_MODEL=burger
+roslaunch turtlebot3_gazebo turtlebot3_world.launch`
+    },
+    {
+      label: "Terminal 2 — Verify topics (/cmd_vel, /odom, /scan)",
+      code: "rostopic list"
+    }
+  ],
+  "10:Ex 3.1 rosservice": [
+    { label: "Terminal 1 — Start ROS Master", code: "roscore" },
+    { label: "Terminal 2 — Launch turtlesim", code: "rosrun turtlesim turtlesim_node" },
+    {
+      label: "Terminal 3 — Inspect services",
+      code: r`rosservice list
+rosservice info /spawn`
+    }
+  ],
+  "11:Ex 3.7 Custom .srv": [
+    {
+      label: "File: srv/MyCustomServiceMessage.srv",
+      code: r`int32 duration
+---
+bool success`
+    },
+    {
+      label: "CMakeLists.txt snippet",
+      code: "add_service_files(FILES MyCustomServiceMessage.srv)"
+    },
+    {
+      label: "Terminal — Build & verify",
+      code: r`cd ~/catkin_ws && catkin_make && source devel/setup.bash
+rossrv show my_custom_srv_msg_pkg/MyCustomServiceMessage`
+    }
+  ],
+  "15:.action Build": [
+    {
+      label: "File: action/Name.action (3 sections separated by ---)",
+      code: r`int32 goal_value
+---
+int32 result_value
+---
+int32 feedback_value`
+    },
+    {
+      label: "CMakeLists.txt snippet",
+      code: r`find_package(catkin REQUIRED COMPONENTS actionlib_msgs std_msgs)
+add_action_files(FILES Name.action)
+generate_messages(DEPENDENCIES actionlib_msgs std_msgs)`
+    }
+  ],
+  "16:hector Setup": [
+    {
+      label: "Terminal 1 — Launch hector_quadrotor in Gazebo",
+      code: "roslaunch hector_quadrotor_gazebo quadrotor_empty_world.launch"
+    },
+    {
+      label: "Terminal 2 — Enable motors",
+      code: 'rosservice call /enable_motors "enable: true"'
+    },
+    {
+      label: "Action Server options (Ex 4.1 – 4.10)",
+      code: r`Option A: Use built-in hector_quadrotor_actions (/action/pose, /action/takeoff)
+Option B: Run a local ~30-line Python camera Action Server subscribing to /front_cam/camera/image`
+    }
+  ],
+  "18:Ex 4.12a Name.action": [
+    {
+      label: "File: action/Name.action",
+      code: r`int32 goal_value
+---
+int32 result_value
+---
+int32 feedback_value`
+    },
+    {
+      label: "CMakeLists.txt snippet",
+      code: r`add_action_files(FILES Name.action)
+generate_messages(DEPENDENCIES actionlib_msgs std_msgs)`
+    }
+  ],
+  "20:rqt Suite": [
+    { label: "rqt_console — Filter & inspect /rosout logs", code: "rosrun rqt_console rqt_console" },
+    { label: "rqt_plot — Real-time 2D plots of numeric topics", code: "rosrun rqt_plot rqt_plot" },
+    { label: "rqt_graph — Live graph of active nodes & topics", code: "rosrun rqt_graph rqt_graph" }
+  ],
+  "20:rosbag & RViz": [
+    {
+      label: "Terminal — Record, inspect & replay topics",
+      code: r`mkdir -p ~/catkin_ws/bags && cd ~/catkin_ws/bags
+rosbag record -O test.bag /odom /scan
+rosbag info test.bag
+rosbag play test.bag`
+    },
+    { label: "Terminal — Launch RViz 3D visualizer", code: "rosrun rviz rviz" }
+  ],
+  "21:Ex 5.1 logger_example.py": [
+    {
+      label: "File: logger_example.py",
+      code: r`#!/usr/bin/env python
+import rospy
+
+rospy.init_node("log_demo", log_level=rospy.DEBUG)
+rate = rospy.Rate(0.5)
+
+while not rospy.is_shutdown():
+    rospy.logdebug("There is a missing droid")
+    rospy.loginfo("The Emperor's cap is in danger")
+    rospy.logwarn("Help me Obi-Wan Kenobi")
+    rospy.logerr("The rebels are attacking")
+    rospy.logfatal("The Death Star has exploded")
+    rate.sleep()`
+    },
+    {
+      label: "Terminal 2 — Inspect live logs",
+      code: "rosrun rqt_console rqt_console"
+    }
+  ],
+  "21:Ex 5.2 Local RViz": [
+    { label: "Terminal — Launch RViz (with TurtleBot3 Gazebo running)", code: "rosrun rviz rviz" },
+    {
+      label: "RViz Display Configuration",
+      code: r`1. Global Options -> Fixed Frame: odom
+2. Add -> RobotModel
+3. Add -> LaserScan (Topic: /scan)
+4. Add -> Camera (Topic: /camera/rgb/image_raw on Waffle Pi)`
+    }
+  ],
+  "23:Ex A.1 turtlesim Test": [
+    { label: "Terminal 1 — Start ROS Master", code: "roscore" },
+    { label: "Terminal 2 — Launch turtlesim", code: "rosrun turtlesim turtlesim_node" },
+    { label: "Terminal 3 — Keyboard Teleoperation (use arrow keys)", code: "rosrun turtlesim turtle_teleop_key" }
+  ]
+};
+
+function renderCodeBoxes(slideIdx, tabKey, fallbackText) {
+  const container = $("code-boxes");
+  container.textContent = "";
+  const key = slideIdx + ":" + tabKey;
+  const boxes = CODE_SPLITS[key] || [{ label: tabKey, code: fallbackText }];
+  boxes.forEach(item => {
+    const wrap = document.createElement("div");
+    wrap.className = "code-wrap";
+    const bar = document.createElement("div");
+    bar.className = "code-bar";
+    const lbl = document.createElement("span");
+    lbl.className = "code-label";
+    lbl.textContent = item.label;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "copy-btn";
+    btn.setAttribute("aria-live", "polite");
+    btn.textContent = "Copy";
+    let timer = null;
+    btn.addEventListener("click", async () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      try {
+        await navigator.clipboard.writeText(item.code);
+        btn.textContent = "Copied";
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = item.code;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); btn.textContent = "Copied"; } catch { btn.textContent = "Failed"; }
+        ta.remove();
+      }
+      timer = setTimeout(() => { btn.textContent = "Copy"; timer = null; }, 1600);
+    });
+    bar.appendChild(lbl);
+    bar.appendChild(btn);
+    const pre = document.createElement("pre");
+    const code = document.createElement("code");
+    code.textContent = item.code;
+    pre.appendChild(code);
+    wrap.appendChild(bar);
+    wrap.appendChild(pre);
+    container.appendChild(wrap);
+  });
+}
+
 let i = 0;
 const $ = x => document.getElementById(x);
 function el(tag, text, parent) {
@@ -1338,10 +1579,7 @@ function show() {
     b.setAttribute("role", "tab");
     const pick = () => {
       [...$("tabs").children].forEach(c => c.setAttribute("aria-selected", c === b));
-      $("c").textContent = s.tabs[k];
-      $("code-label").textContent = k;
-      if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
-      $("btn-copy").textContent = "Copy";
+      renderCodeBoxes(i, k, s.tabs[k]);
     };
     b.addEventListener("click", pick);
     if (!j) pick();
@@ -1785,24 +2023,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && mode === "slides") pollStatus();
 });
 
-// Copy code block handler (debounced timer so rapid clicks don't cut off "Copied")
-let copyTimer = null;
-$("btn-copy").addEventListener("click", async () => {
-  const txt = $("c").textContent;
-  if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
-  try {
-    await navigator.clipboard.writeText(txt);
-    $("btn-copy").textContent = "Copied";
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = txt;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand("copy"); $("btn-copy").textContent = "Copied"; } catch { $("btn-copy").textContent = "Failed"; }
-    ta.remove();
-  }
-  copyTimer = setTimeout(() => { $("btn-copy").textContent = "Copy"; copyTimer = null; }, 1600);
-});
+
 
 // Theme toggle (persisted in localStorage)
 const THEME_KEY = "ros_slide_theme";
