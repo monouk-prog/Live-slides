@@ -6,6 +6,11 @@ const MAX_SLIDE_INDEX = 999;
 const MAX_ANNOTATIONS_PER_SLIDE = 250;
 const MAX_PEN_POINTS = 1500;
 const VALID_KINDS = new Set(["pen", "line", "arrow", "rect", "ellipse"]);
+const VALID_ANCHORS = new Set(["d-svg", "d", "f", "q", "code-wrap", "tabs", "h", "a", "badge", "main"]);
+
+function cleanAnchor(v) {
+  return typeof v === "string" && VALID_ANCHORS.has(v) ? v : "main";
+}
 
 function clamp01(n) {
   const v = Number(n);
@@ -22,6 +27,7 @@ function sanitizeAnnotation(raw) {
     ? Math.max(1, Math.min(16, Number(raw.width)))
     : 3;
   const id = typeof raw.id === "string" ? raw.id.slice(0, 64) : crypto.randomUUID();
+  const anchor = cleanAnchor(raw.anchor);
   if (raw.kind === "pen") {
     if (!Array.isArray(raw.points) || raw.points.length < 1) return null;
     const points = raw.points
@@ -29,13 +35,14 @@ function sanitizeAnnotation(raw) {
       .filter(p => Array.isArray(p) && p.length >= 2)
       .map(p => [clamp01(p[0]), clamp01(p[1])]);
     if (!points.length) return null;
-    return { id, kind: "pen", color, width, points };
+    return { id, kind: "pen", color, width, anchor, points };
   }
   return {
     id,
     kind: raw.kind,
     color,
     width,
+    anchor,
     x1: clamp01(raw.x1),
     y1: clamp01(raw.y1),
     x2: clamp01(raw.x2),
@@ -355,10 +362,11 @@ export class LiveSession extends DurableObject {
         ? Math.max(0, Math.min(MAX_SLIDE_INDEX, Number(isCompact ? data.s : data.slide)))
         : 0;
       const active = Boolean(isCompact ? data.a : data.active);
+      const el = cleanAnchor(data.el);
       this.broadcast(
         isCompact
-          ? { type: "p", s: slide, x: clamp01(data.x), y: clamp01(data.y), a: active ? 1 : 0 }
-          : { type: "pointer", slide, x: clamp01(data.x), y: clamp01(data.y), active },
+          ? { type: "p", s: slide, el, x: clamp01(data.x), y: clamp01(data.y), a: active ? 1 : 0 }
+          : { type: "pointer", slide, el, x: clamp01(data.x), y: clamp01(data.y), active },
         ws
       );
       return;
@@ -453,6 +461,7 @@ export class LiveSession extends DurableObject {
             type: "draw_delta",
             slide,
             id: typeof data.id === "string" ? data.id.slice(0, 64) : "",
+            anchor: cleanAnchor(data.anchor),
             color,
             width,
             reset: Boolean(data.reset),

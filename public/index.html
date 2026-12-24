@@ -1552,6 +1552,7 @@ function connectWs() {
           remotePreview = {
             id: msg.id || "remote",
             kind: "pen",
+            anchor: msg.anchor || "main",
             color: msg.color || "#dc2626",
             width: msg.width || 3.5,
             points: msg.points.slice(),
@@ -1578,13 +1579,13 @@ function connectWs() {
       }
     } else if (msg.type === "p") {
       if (msg.s === i && msg.a) {
-        showLaser(msg.x, msg.y);
+        showLaser(msg.x, msg.y, msg.el);
       } else {
         hideLaser();
       }
     } else if (msg.type === "pointer") {
       if (msg.slide === i && msg.active) {
-        showLaser(msg.x, msg.y);
+        showLaser(msg.x, msg.y, msg.el);
       } else {
         hideLaser();
       }
@@ -1888,6 +1889,57 @@ function isPresenting() {
   return mode === "live" && role === "lecturer";
 }
 
+function getAnchorEl(key) {
+  switch (key) {
+    case "d-svg": return $("d").querySelector("svg") || mainEl;
+    case "d": return $("d") || mainEl;
+    case "f": return $("f") || mainEl;
+    case "q": return $("q") || mainEl;
+    case "code-wrap": return mainEl.querySelector(".code-wrap") || mainEl;
+    case "tabs": return $("tabs") || mainEl;
+    case "h": return $("h") || mainEl;
+    case "a": return $("a") || mainEl;
+    case "badge": return $("badge") || mainEl;
+    default: return mainEl;
+  }
+}
+
+function detectAnchorAt(clientX, clientY) {
+  const stack = document.elementsFromPoint ? document.elementsFromPoint(clientX, clientY) : [];
+  for (const node of stack) {
+    if (!(node instanceof Element)) continue;
+    if (node === annotCanvas || node === laserDot || node.classList.contains("laser-trail-dot")) continue;
+    if (node.closest && node.closest("#d svg")) return "d-svg";
+    if (node.id === "d" || (node.closest && node.closest("#d"))) return "d";
+    if (node.id === "f" || (node.closest && node.closest("#f"))) return "f";
+    if (node.id === "q" || (node.closest && node.closest("#q"))) return "q";
+    if (node.classList.contains("code-wrap") || (node.closest && node.closest(".code-wrap"))) return "code-wrap";
+    if (node.id === "tabs" || (node.closest && node.closest("#tabs"))) return "tabs";
+    if (node.id === "h") return "h";
+    if (node.id === "a") return "a";
+    if (node.id === "badge") return "badge";
+    if (node === mainEl) return "main";
+  }
+  return "main";
+}
+
+function getPointInAnchor(e, anchorKey) {
+  const el = getAnchorEl(anchorKey);
+  const rect = el.getBoundingClientRect();
+  const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+  const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+  return [Number(x.toFixed(4)), Number(y.toFixed(4))];
+}
+
+function projectToMain(anchorKey, x, y, mainRect) {
+  const el = getAnchorEl(anchorKey);
+  const rect = el.getBoundingClientRect();
+  return [
+    (rect.left - mainRect.left) + x * rect.width,
+    (rect.top - mainRect.top) + y * rect.height,
+  ];
+}
+
 function resizeAnnotCanvas() {
   const rect = mainEl.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1901,8 +1953,15 @@ function resizeAnnotCanvas() {
   renderAnnotations();
 }
 
-function drawItem(ctx, item, w, h) {
+function drawItem(ctx, item, mainRect) {
   if (!item) return;
+  const anchor = item.anchor || "main";
+  const aRect = getAnchorEl(anchor).getBoundingClientRect();
+  const ox = aRect.left - mainRect.left;
+  const oy = aRect.top - mainRect.top;
+  const w = Math.max(1, aRect.width);
+  const h = Math.max(1, aRect.height);
+
   ctx.save();
   ctx.strokeStyle = item.color || "#dc2626";
   ctx.fillStyle = item.color || "#dc2626";
@@ -1912,23 +1971,23 @@ function drawItem(ctx, item, w, h) {
 
   if (item.kind === "pen" && Array.isArray(item.points) && item.points.length) {
     ctx.beginPath();
-    ctx.moveTo(item.points[0][0] * w, item.points[0][1] * h);
+    ctx.moveTo(ox + item.points[0][0] * w, oy + item.points[0][1] * h);
     if (item.points.length === 1) {
-      ctx.lineTo(item.points[0][0] * w + 0.1, item.points[0][1] * h + 0.1);
+      ctx.lineTo(ox + item.points[0][0] * w + 0.1, oy + item.points[0][1] * h + 0.1);
     } else {
       for (let k = 1; k < item.points.length; k++) {
-        ctx.lineTo(item.points[k][0] * w, item.points[k][1] * h);
+        ctx.lineTo(ox + item.points[k][0] * w, oy + item.points[k][1] * h);
       }
     }
     ctx.stroke();
   } else if (item.kind === "line") {
     ctx.beginPath();
-    ctx.moveTo(item.x1 * w, item.y1 * h);
-    ctx.lineTo(item.x2 * w, item.y2 * h);
+    ctx.moveTo(ox + item.x1 * w, oy + item.y1 * h);
+    ctx.lineTo(ox + item.x2 * w, oy + item.y2 * h);
     ctx.stroke();
   } else if (item.kind === "arrow") {
-    const x1 = item.x1 * w, y1 = item.y1 * h;
-    const x2 = item.x2 * w, y2 = item.y2 * h;
+    const x1 = ox + item.x1 * w, y1 = oy + item.y1 * h;
+    const x2 = ox + item.x2 * w, y2 = oy + item.y2 * h;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
@@ -1942,10 +2001,10 @@ function drawItem(ctx, item, w, h) {
     ctx.closePath();
     ctx.fill();
   } else if (item.kind === "rect") {
-    ctx.strokeRect(item.x1 * w, item.y1 * h, (item.x2 - item.x1) * w, (item.y2 - item.y1) * h);
+    ctx.strokeRect(ox + item.x1 * w, oy + item.y1 * h, (item.x2 - item.x1) * w, (item.y2 - item.y1) * h);
   } else if (item.kind === "ellipse") {
-    const cx = ((item.x1 + item.x2) / 2) * w;
-    const cy = ((item.y1 + item.y2) / 2) * h;
+    const cx = ox + ((item.x1 + item.x2) / 2) * w;
+    const cy = oy + ((item.y1 + item.y2) / 2) * h;
     const rx = Math.abs(item.x2 - item.x1) * w / 2;
     const ry = Math.abs(item.y2 - item.y1) * h / 2;
     ctx.beginPath();
@@ -1957,13 +2016,12 @@ function drawItem(ctx, item, w, h) {
 
 function renderAnnotations() {
   const rect = mainEl.getBoundingClientRect();
-  const w = rect.width, h = rect.height;
-  annotCtx.clearRect(0, 0, w, h);
+  annotCtx.clearRect(0, 0, rect.width, rect.height);
   if (mode !== "live") return;
   const list = slideAnnotations[String(i)] || [];
-  for (const item of list) drawItem(annotCtx, item, w, h);
-  if (remotePreview) drawItem(annotCtx, remotePreview, w, h);
-  if (localDraft) drawItem(annotCtx, localDraft, w, h);
+  for (const item of list) drawItem(annotCtx, item, rect);
+  if (remotePreview) drawItem(annotCtx, remotePreview, rect);
+  if (localDraft) drawItem(annotCtx, localDraft, rect);
 }
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1980,6 +2038,7 @@ for (let tIdx = 0; tIdx < TRAIL_COUNT; tIdx++) {
 }
 
 let laserActive = false;
+let laserTargetAnchor = "main";
 let laserTargetX = 0, laserTargetY = 0;
 let laserCurrX = 0, laserCurrY = 0;
 let laserRafId = null;
@@ -1990,8 +2049,7 @@ function stepLaser() {
     return;
   }
   const rect = mainEl.getBoundingClientRect();
-  const tx = laserTargetX * rect.width;
-  const ty = laserTargetY * rect.height;
+  const [tx, ty] = projectToMain(laserTargetAnchor, laserTargetX, laserTargetY, rect);
   if (reducedMotion.matches) {
     laserCurrX = tx;
     laserCurrY = ty;
@@ -2025,14 +2083,16 @@ function stepLaser() {
   laserRafId = requestAnimationFrame(stepLaser);
 }
 
-function showLaser(x, y) {
+function showLaser(x, y, anchorKey) {
   if (mode !== "live") return;
   const rect = mainEl.getBoundingClientRect();
+  laserTargetAnchor = anchorKey || "main";
   laserTargetX = x;
   laserTargetY = y;
   if (!laserActive) {
-    laserCurrX = x * rect.width;
-    laserCurrY = y * rect.height;
+    const [sx, sy] = projectToMain(laserTargetAnchor, x, y, rect);
+    laserCurrX = sx;
+    laserCurrY = sy;
     for (let k = 0; k < TRAIL_COUNT; k++) {
       trailPts[k].x = laserCurrX;
       trailPts[k].y = laserCurrY;
@@ -2120,8 +2180,9 @@ mainEl.addEventListener("pointermove", e => {
   const now = performance.now();
   if (now - lastPointerSent < 33) return;
   lastPointerSent = now;
-  const [x, y] = getNormPoint(e);
-  sendWs({ type: "p", s: i, x, y, a: 1 });
+  const el = detectAnchorAt(e.clientX, e.clientY);
+  const [x, y] = getPointInAnchor(e, el);
+  sendWs({ type: "p", s: i, el, x, y, a: 1 });
 });
 
 mainEl.addEventListener("pointerleave", () => {
@@ -2135,15 +2196,16 @@ annotCanvas.addEventListener("pointerdown", e => {
   e.preventDefault();
   annotCanvas.setPointerCapture(e.pointerId);
   isDrawing = true;
-  const [x, y] = getNormPoint(e);
+  const anchor = detectAnchorAt(e.clientX, e.clientY);
+  const [x, y] = getPointInAnchor(e, anchor);
   const id = "a-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
   lastSentPointCount = 0;
   if (activeTool === "pen") {
-    localDraft = { id, kind: "pen", color: activeColor, width: activeWidth, points: [[x, y]] };
-    sendWs({ type: "draw_delta", slide: i, id, color: activeColor, width: activeWidth, reset: true, points: [[x, y]] });
+    localDraft = { id, kind: "pen", anchor, color: activeColor, width: activeWidth, points: [[x, y]] };
+    sendWs({ type: "draw_delta", slide: i, id, anchor, color: activeColor, width: activeWidth, reset: true, points: [[x, y]] });
     lastSentPointCount = 1;
   } else {
-    localDraft = { id, kind: activeTool, color: activeColor, width: activeWidth, x1: x, y1: y, x2: x, y2: y };
+    localDraft = { id, kind: activeTool, anchor, color: activeColor, width: activeWidth, x1: x, y1: y, x2: x, y2: y };
   }
   renderAnnotations();
 });
@@ -2151,7 +2213,7 @@ annotCanvas.addEventListener("pointerdown", e => {
 annotCanvas.addEventListener("pointermove", e => {
   if (!isDrawing || !localDraft) return;
   e.preventDefault();
-  const [x, y] = getNormPoint(e);
+  const [x, y] = getPointInAnchor(e, localDraft.anchor || "main");
   if (localDraft.kind === "pen") {
     const pts = localDraft.points;
     const last = pts[pts.length - 1];
@@ -2170,7 +2232,7 @@ annotCanvas.addEventListener("pointermove", e => {
       if (localDraft.points.length > lastSentPointCount) {
         const delta = localDraft.points.slice(lastSentPointCount);
         lastSentPointCount = localDraft.points.length;
-        sendWs({ type: "draw_delta", slide: i, id: localDraft.id, color: localDraft.color, width: localDraft.width, reset: false, points: delta });
+        sendWs({ type: "draw_delta", slide: i, id: localDraft.id, anchor: localDraft.anchor, color: localDraft.color, width: localDraft.width, reset: false, points: delta });
       }
     } else {
       sendWs({ type: "draw_preview", slide: i, item: localDraft });
